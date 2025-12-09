@@ -1,0 +1,3605 @@
+%----------------------------------------------------------------------------------------
+%    PACKAGES AND THEMES
+%----------------------------------------------------------------------------------------
+\documentclass[aspectratio=169,xcolor=dvipsnames]{beamer}
+% Workaround: disable any prior \iterate macro to avoid TikZ parameter-number errors
+\let\iterate\relax
+\usetheme{SimplePlus}
+
+\usepackage[subpreables=true]{standalone}
+
+\usepackage{graphicx}
+\usepackage{pgfgantt}
+\usetikzlibrary{matrix}
+\usepackage{siunitx}
+
+\usepackage{tikz}
+
+\usepackage{tikz}
+\usetikzlibrary{
+  backgrounds,
+  shadings,
+  shapes.arrows,
+  shapes.symbols,
+  shadows,
+  decorations.pathmorphing,
+  fit,
+  shapes.geometric,
+  matrix,
+  arrows.meta,
+  positioning,
+  calc
+}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{fillbetween}
+\usepgfplotslibrary{colorbrewer}
+\usepackage{tabularx}
+\usepackage{svg}
+\usepackage{colortbl}
+%\usepackage{ }
+% In your preamble:
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usetikzlibrary{pgfplots.groupplots}
+
+\setbeamercovered{transparent}
+\usefonttheme{professionalfonts}  % Let LaTeX control math fonts
+\usepackage{newtxmath}            % More traditional math symbols
+\usepackage{hyperref}
+\usepackage{booktabs} % Allows the use of \toprule, \midrule and \bottomrule in tables
+\usepackage{smartdiagram}
+\usepackage{comment}
+
+
+%----------------------------------------------------------------------------------------
+%    TITLE PAGE
+%----------------------------------------------------------------------------------------
+
+% ---------- metadata ----------
+\newcommand{\confname}{Recent Advances in Multimedia Enrichment, Security and Privacy}
+
+\title{Layer-Wise Weight Statistics for Node Classification\\
+and Defense of Federated Large Language Models}
+
+\author{Alex Berns\textsuperscript{*},\;
+Reon Akai\textsuperscript{\dag},\;
+Minoru Kuribayashi\textsuperscript{*},\;
+R\'emi Cogranne\textsuperscript{\ddag}}
+
+\institute{%
+\textsuperscript{*}\;Center for Data-driven Science and Artificial Intelligence, Tohoku University, Japan\\
+\textsuperscript{\dag}\;Graduate School of Natural Science and Technology, Okayama University, Japan\\
+\textsuperscript{\ddag}\;Troyes University of Technology, Troyes, France}
+
+\date{9.~December, 2025} % keep the date; shown at the bottom of the title page
+
+% ---------- title page template (paper-style with bottom date) ----------
+\setbeamertemplate{title page}{
+  \centering
+  {\small \confname\par}\vspace{1.6em}
+  {\LARGE\bfseries \inserttitle\par}\vspace{1.0em}
+  {\large \insertauthor\par}\vspace{0.8em}
+  {\normalsize \insertinstitute\par}
+
+  \vfill % push date to the bottom
+  %{\small APSIPA ACS} \\
+  {\small \insertdate\par}
+}
+
+%----------------------------------------------------------------------------------------
+%    NAME ON EACH SLIDE BOTTOM LEFT CORNER
+%----------------------------------------------------------------------------------------
+
+\setbeamertemplate{footline}{
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=0.5\paperwidth,ht=2.5ex,dp=1.5ex,left]{author in head/foot}%
+      \hspace*{1em}A. Berns [C5IM1504]%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=0.5\paperwidth,ht=2.5ex,dp=1.5ex,right]{date in head/foot}%
+      \insertframenumber{} / \inserttotalframenumber\hspace*{1em}
+    \end{beamercolorbox}}%
+  \vskip0pt%
+}
+
+
+%----------------------------------------------------------------------------------------
+%    PRESENTATION SLIDE
+
+\begin{document}
+
+\begin{frame}[plain]
+    % Print the title page as the first slide
+    \titlepage
+\end{frame}
+
+
+%------------------------------------------------
+\section{Fundementals on Federated Learning}
+%------------------------------------------------
+
+\begin{frame}{Contents}
+    % Throughout your presentation, if you choose to use \section{} and \subsection{} commands, these will automatically be printed on this slide as an overview of your presentation
+    \tableofcontents[pausesections]
+\end{frame}
+
+
+\begin{frame}{Background: Federated Learning [FL]}
+    \centering
+    % Make covered elements semi-transparent
+    \setbeamercovered{transparent}
+    % Scale diagram to 89% of text width
+    \resizebox{0.97\textwidth}{!}{%
+        \begin{tikzpicture}
+
+            % --- STYLES ---------------------------------------------------
+            \tikzset{
+                device/.style={draw, rectangle, rounded corners, minimum width=2cm, minimum height=1.2cm, fill=blue!10},
+                user/.style={circle, draw, minimum size=0.6cm, fill=black!20},
+                model/.style={circle, draw=black, fill=green!20, minimum size=1cm},
+                server/.style={cloud, draw, aspect=2, fill=gray!10, minimum width=1.5cm, minimum height=1.0cm},
+                arrow/.style={thick, ->, >=Stealth},
+                textnode/.style={fill=green!30, draw, rounded corners, font=\small, align=center, minimum width=2.8cm},
+                simpleNNColored/.pic={%
+                    \node[fill=gray!10, draw=black, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+                    \foreach \i [count=\j from 1] in {1,2,3}
+                        \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+                    \foreach \i [count=\j from 1] in {1,2,3}
+                        \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+                    \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+                    \foreach \i in {1,2,3}{%
+                        \foreach \j in {1,2,3}{%
+                            \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (in\i) -- (h\j);
+                        }
+                        \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (h\i) -- (out1);
+                    }
+                },
+                simpleNNBlack/.pic={%
+                    \node[fill=gray!10, draw=black, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+                    \foreach \i [count=\j from 1] in {1,2,3}
+                        \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+                    \foreach \i [count=\j from 1] in {1,2,3}
+                        \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+                    \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+                    \foreach \i in {1,2,3}{%
+                        \foreach \j in {1,2,3}{%
+                            \draw[thick, shorten <=2pt, shorten >=2pt, black] (in\i) -- (h\j);
+                        }
+                        \draw[thick, shorten <=2pt, shorten >=2pt, black] (h\i) -- (out1);
+                    }
+                }
+            }
+
+
+            % --- NODES: DEVICES -------------------------------------------
+            \node[device] (dev1) at (0,0)   {Smartphone};
+            \node[device] (dev2) at (6,0)   {IoT Device};
+            \node[device] (dev3) at (12,0)  {Laptop};
+
+            % --- NODES: DATA CYLINDERS ------------------------------------
+
+\node[cylinder, draw=black, fill=orange!20, shape border rotate=90, 
+      aspect=0.25, minimum height=0.6cm, minimum width=0.8cm,
+      label=center:{\scriptsize D$_1$}] 
+      (data1) at ([yshift=0.5cm]dev1.north) {};
+
+\node[cylinder, draw=black, fill=red!20, shape border rotate=90, 
+      aspect=0.25, minimum height=0.6cm, minimum width=0.8cm,
+      label=center:{\scriptsize D$_2$}] 
+      (data2) at ([yshift=0.5cm]dev2.north) {};
+
+\node[cylinder, draw=black, fill=brown!20, shape border rotate=90, 
+      aspect=0.25, minimum height=0.6cm, minimum width=0.8cm,
+      label=center:{\scriptsize D$_3$}] 
+      (data3) at ([yshift=0.5cm]dev3.north) {};
+
+            
+
+            % --- NODES: USERS --------------------------------------------
+            \node[user, below=1.0cm of dev1] (user1) {};
+            \node[user, below=1.0cm of dev2] (user2) {};
+            \node[user, below=1.0cm of dev3] (user3) {};
+            \foreach \u in {user1,user2,user3}{%
+                \draw[fill=black!20, draw=black, rounded corners=6pt]
+                    ([xshift=-0.35cm]\u.south) rectangle ++(0.70cm,-1.00cm);
+            }
+
+% — Traditional ML marker (star + text) on overlays 1–2 —
+\coordinate (ml) at ([xshift=-5.0cm,yshift=8.2cm]current bounding box.north west);
+
+\node<1-2>[
+  shape=star,
+  star points=5,
+  fill=yellow,
+  draw=black,
+  line width=1pt,
+  inner sep=1pt,
+  minimum size=6mm
+] (mlstar) at (ml) {};
+
+\node<1-2>[
+  anchor=west,
+  font=\large\bfseries
+] at ([xshift=8pt]ml) {Traditional Machine Learning};
+
+            
+
+            % --- DASHED LINE: VISUAL MARK ABOVE DATA ----------------------
+            % Draw a dashed line above the data cylinders on overlay 2
+            \uncover<2->{
+              % the dashed line above the cylinders
+              \draw[dashed, black]
+                ([xshift=-6.4cm,yshift=0.1cm]data1.north) --
+                ([xshift=+6.2cm,yshift=0.1cm]data3.north);
+            
+              % the new label, left-aligned at the same y as data1
+              % “Confidential Data:” to the right of the diagram, aligned with data1
+              \node[anchor=west, font=\Large\bfseries] at ([xshift=-4.5cm]current bounding box.east |- data1) {Confidential Data}; }
+
+
+            % --- NODES: LOCAL MODELS (FADED UNTIL PAUSE) ------------------
+            \uncover<3->{
+              \node (model1) at ([yshift=2.0cm]dev1.north) {\tikz[scale=0.4]{\pic{simpleNNColored={orange!60}};}};
+              \node (model2) at ([yshift=2.0cm]dev2.north) {\tikz[scale=0.4]{\pic{simpleNNColored={red!60}};}};
+              \node (model3) at ([yshift=2.0cm]dev3.north) {\tikz[scale=0.4]{\pic{simpleNNColored={brown!60}};}};
+            }
+
+            % --- NODES: SERVER & GLOBAL MODEL ----------------------------
+      \node[server, font=\Large\bfseries, align=center]
+  (cloud) at (6,7) {Aggregation\\Server};
+
+
+
+            \tikzset{
+              cuboid/.pic={
+                % parameters
+                \def\w{1}   % front width
+                \def\h{1.5} % front height
+                \def\d{0.4} % depth
+            
+                % front face corners
+                \coordinate (A)  at (0,0);
+                \coordinate (B)  at (\w,0);
+                \coordinate (C)  at (\w,\h);
+                \coordinate (D)  at (0,\h);
+            
+                % back face corners
+                \coordinate (A') at (\d,\d);
+                \coordinate (B') at ($(B)+(\d,\d)$);
+                \coordinate (C') at ($(C)+(\d,\d)$);
+                \coordinate (D') at ($(D)+(\d,\d)$);
+            
+                % draw faces
+                \fill[gray!20] (A)--(B)--(C)--(D)--cycle;
+                \fill[gray!30] (B)--(B')--(C')--(C)--cycle;
+                \fill[gray!10] (D)--(C)--(C')--(D')--cycle;
+            
+                % draw edges
+                \draw[black]
+                  (A)--(B)--(C)--(D)--cycle
+                  (A')--(B')--(C')--(D')--cycle
+                  (A)--(A') (B)--(B') (C)--(C') (D)--(D');
+            
+                % horizontal code numbers inside the cuboid (no overlap)
+                \node[text=green!70!black,font=\scriptsize] at (0.2, 0.3) {101};
+                \node[text=green!70!black,font=\scriptsize] at (0.6, 0.45) {0101};
+                \node[text=green!70!black,font=\scriptsize] at (0.3, 1.0) {1100};
+                \node[text=green!70!black,font=\scriptsize] at (0.7, 1.2) {0011};
+              }
+            }
+
+
+
+            % --- CUBOID SERVER TOWER ----------------------------------------
+            \node (cuboid) at ([xshift=1.5cm]cloud.east) {\tikz[scale=1]{\pic{cuboid};}};
+
+% --- INTERNET (Wi-Fi) “slice” ABOVE CUBOID (≈120° arcs) -------------
+\begin{scope}[shift={(cuboid.north)}, yshift=-0.1cm]
+  \foreach \r in {0.4,0.6,0.8}{
+    % start at angle=30° (cos30=0.866, sin30=0.5), then draw up to 150°
+    \draw[line width=3pt, blue!10, cap=round]
+      ({\r*0.866},{\r*0.5}) arc (30:150:\r);
+  }
+\end{scope}
+            
+            \node (globalmodel) at ([xshift=0cm]dev1.center |- cloud.center) {\tikz[scale=0.4]{\pic{simpleNNBlack};}};
+            \node[above=-5pt of globalmodel] {$w'$};
+
+            % --- ARROWS: UPLOAD LOCAL MODELS ------------------------------
+            \draw[arrow] (model1) -- coordinate[midway] (w1arrow) (cloud);
+            \draw[arrow] (model2) -- coordinate[midway] (w2arrow) (cloud);
+            \draw[arrow] (model3) -- coordinate[midway] (w3arrow) (cloud);
+            
+            % Formula symbols (same position as before, can be uncovered separately)
+            \uncover<3->{\node[above, xshift=-60pt, yshift=-35pt, font=\small] at (w1arrow) {$w_1$};}
+            \uncover<3->{\node[above, xshift=10pt,  yshift=-30pt, font=\small] at (w2arrow) {$w_2$};}
+            \uncover<3->{\node[above, xshift=60pt,  yshift=-35pt, font=\small] at (w3arrow) {$w_3$};}
+            
+            
+
+            % --- ARROW: AGGREGATION TO GLOBAL MODEL -----------------------
+            %\draw[arrow] (cloud) -- node[midway, above, font=\small, xshift=-3pt] {$[w_1, w_2, \ldots w_n]$} (globalmodel);
+            \draw[arrow] (cloud) -- coordinate[midway] (agg) (globalmodel);
+            \uncover<3->{\node[above=2pt of agg, font=\small, xshift=-3pt] {$[w_1', w_2', \ldots w_n']$};}
+
+            
+            % --- ARROWS: DISTRIBUTE GLOBAL MODEL -------------------------
+            \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (a1) -- ++(0,-8) coordinate (a2) -- (a2 -| dev1.south) -- (dev1.south);
+            \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (b1) -- ++(0,-8) coordinate (b2) -- (b2 -| dev2.south) -- (dev2.south);
+            \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (c1) -- ++(0,-8) coordinate (c2) -- (c2 -| dev3.south) -- (dev3.south);
+
+            % --- SIDE LABELS: ALIGNMENT ----------------------------------
+            \node (labelAnchor) at (-3,0) {};
+            \node[anchor=east, font=\Large] at (labelAnchor |- dev1) {Edge Devices:};
+            \node[anchor=east, font=\Large] at (labelAnchor |- user1) {Users:};
+            \node[anchor=east, font=\Large] at (labelAnchor |- data1) {Private Data:};
+
+            % --- STEP LABELS ---------------------------------------------
+\node[textnode, font=\large\bfseries, above=0.4cm of cloud] (step3)
+  {Step 3:\ Global \\ Aggregation $\&$ Update};
+
+\node[textnode, font=\large\bfseries, left=1.8cm of globalmodel] (step1)
+  {Step 1:\ Model \\ Initialization};
+
+\uncover<3->{
+  \node[textnode, font=\large\bfseries, right=0.6cm of model3] (step2)
+    {Step 2:\ Local Model \\ Training $\&$ Upload};
+}
+
+
+
+
+
+
+  % --- NOTATION BOX: TOP RIGHT -------------------------------
+\node[anchor=north east, font=\small, align=left, text width=5.5cm, draw=black, fill=white, 
+      rounded corners=3pt, inner sep=6pt]
+    (notation) at (current bounding box.north east) {
+    \textbf{Notation:}\\
+    $w_n$: Locally trained model weights\\
+    $w'$: Global weights after aggregation\\
+    $D_n$: Local dataset
+};
+
+
+
+        \end{tikzpicture}%
+    }   
+\end{frame}
+
+
+%-----------------------------------------------
+\subsection{Vulnerabilities}
+%------------------------------------------------
+
+\begin{frame}{Research Motivation: Vulnerabilities}
+    % Scale diagram to 89% of text width
+    \resizebox{1.0\textwidth}{!}{%
+        \begin{tikzpicture}
+
+            % --- STYLES ---------------------------------------------------
+            \tikzset{
+                device/.style={draw, rectangle, rounded corners, minimum width=2cm, minimum height=1.2cm, fill=blue!10},
+                user/.style={circle, draw, minimum size=0.6cm, fill=black!20},
+                model/.style={circle, draw=black, fill=green!20, minimum size=1cm},
+                server/.style={cloud, draw, aspect=2, fill=gray!10, minimum width=1.5cm, minimum height=1.0cm},
+                arrow/.style={thick, ->, >=Stealth},
+                textnode/.style={fill=green!10, draw, rounded corners, font=\small, align=center, minimum width=2.8cm},
+                simpleNNColored/.pic={%
+                    \node[fill=gray!10, draw=black, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+                    \foreach \i [count=\j from 1] in {1,2,3}
+                        \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+                    \foreach \i [count=\j from 1] in {1,2,3}
+                        \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+                    \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+                    \foreach \i in {1,2,3}{%
+                        \foreach \j in {1,2,3}{%
+                            \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (in\i) -- (h\j);
+                        }
+                        \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (h\i) -- (out1);
+                    }
+                },
+                simpleNNBlack/.pic={%
+                    \node[fill=red!10, draw=red, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+                    
+                    % Input layer with random red fill
+                    \foreach \i [count=\j from 1] in {1,2,3} {
+                        \pgfmathparse{int(random(0,1))} % 0 or 1
+                        \ifnum\pgfmathresult=1
+                            \node[fill=red!50, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+                        \else
+                            \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+                        \fi
+                    }
+                
+                    % Hidden layer with random red fill
+                    \foreach \i [count=\j from 1] in {1,2,3} {
+                        \pgfmathparse{int(random(0,1))} % 0 or 1
+                        \ifnum\pgfmathresult=1
+                            \node[fill=red!50, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+                        \else
+                            \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+                        \fi
+                    }
+
+                    % Output node with fixed color
+                    \node[fill=red!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+                
+                    % Connections
+                    \foreach \i in {1,2,3}{%
+                        \foreach \j in {1,2,3}{%
+                            \draw[thick, shorten <=2pt, shorten >=2pt, black] (in\i) -- (h\j);
+                        }
+                        \draw[thick, shorten <=2pt, shorten >=2pt, black] (h\i) -- (out1);
+                    }
+                },
+                            simpleNNRED/.pic={%
+                          % Input layer with random red fill
+                          \foreach \i [count=\j from 1] in {1,2,3} {
+                            \pgfmathparse{int(random(0,1))} % 0 or 1
+                            \ifnum\pgfmathresult=1
+                              \node[fill=red!50, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i)
+                                at (0,-\j*0.6) {};
+                            \else
+                              \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i)
+                                at (0,-\j*0.6) {};
+                            \fi
+                          }
+                        
+                          % Hidden layer with random red fill
+                          \foreach \i [count=\j from 1] in {1,2,3} {
+                            \pgfmathparse{int(random(0,1))}
+                            \ifnum\pgfmathresult=1
+                              \node[fill=red!50, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i)
+                                at (0.8,-\j*0.6) {};
+                            \else
+                              \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i)
+                                at (0.8,-\j*0.6) {};
+                            \fi
+                          }
+                        
+                          % Output node with fixed color
+                          \node[fill=red!35, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1)
+                            at (1.6,-1.2) {};
+                        
+                          % Connections
+                          \foreach \i in {1,2,3}{%
+                            \foreach \j in {1,2,3}{%
+                              \draw[thick, shorten <=2pt, shorten >=2pt, black] (in\i) -- (h\j);
+                            }
+                            \draw[thick, shorten <=2pt, shorten >=2pt, black] (h\i) -- (out1);
+                          }
+                        
+                          % Fit‐based red background around the entire net
+                            \begin{pgfonlayer}{background}
+                              \node[
+                                draw=red,
+                                fill=red!15,
+                                thick,
+                                rounded corners=6pt,           % same radius as before
+                                minimum width=2.4cm,           % same as your manual box
+                                minimum height=1.8cm,          % ditto
+                                fit=(in1)(in2)(in3)(h1)(h2)(h3)(out1),
+                                inner sep=0pt                  % zero padding so it’s exactly that size
+                              ] {};
+                            \end{pgfonlayer}
+
+                        }
+                        
+
+            }
+
+
+            % --- NODES: DEVICES -------------------------------------------
+            \node[device] (dev1) at (0,0)   {Smartphone};
+            \node[device] (dev2) at (6,0)   {IoT Device};
+            \node[device] (dev3) at (12,0)  {Laptop};
+
+            % --- NODES: DATA CYLINDERS ------------------------------------
+            %\node[cylinder, draw=black, fill=orange!20, shape border rotate=90, aspect=0.25, minimum height=0.6cm, minimum width=0.8cm] (data1) at ([yshift=0.5cm]dev1.north) {};
+            %\node[cylinder, draw=black, fill=red!20, shape border rotate=90, aspect=0.25, minimum height=0.6cm, minimum width=0.8cm] (data2) at ([yshift=0.5cm]dev2.north) {};
+            %\node[cylinder, draw=black, fill=brown!20, shape border rotate=90, aspect=0.25, minimum height=0.6cm, minimum width=0.8cm] (data3) at ([yshift=0.5cm]dev3.north) {};
+\node[cylinder, draw=black, fill=orange!30, shape border rotate=90, aspect=0.25, 
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data1) at ([yshift=0.5cm]dev1.north) {D$_1$};
+
+\node[cylinder, draw=black, fill=red!30, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data2) at ([yshift=0.5cm]dev2.north) {D$_2$};
+
+\node[cylinder, draw=black, fill=brown!30, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data3) at ([yshift=0.5cm]dev3.north) {D$_3$};
+
+
+            
+
+            % --- NODES: USERS --------------------------------------------
+            \node[user, below=1.0cm of dev1] (user1) {};
+            \node[user, below=1.0cm of dev2] (user2) {};
+            \node[user, below=1.0cm of dev3] (user3) {};
+            \foreach \u in {user1,user2,user3}{%
+                \draw[fill=black!25, draw=black, rounded corners=6pt]
+                    ([xshift=-0.35cm]\u.south) rectangle ++(0.70cm,-1.00cm);
+            }
+
+            
+
+            % --- NODES: LOCAL MODELS (FADED UNTIL PAUSE) ------------------
+              \node (model1) at ([yshift=2.0cm]dev1.north) {\tikz[scale=0.4]{\pic{simpleNNColored={orange!70}};}};
+              \node (model2) at ([yshift=2.0cm]dev2.north) {\tikz[scale=0.4]{\pic{simpleNNColored={red!70}};}};
+              \node (model3) at ([yshift=2.0cm]dev3.north) {\tikz[scale=0.4]{\pic{simpleNNColored={brown!70}};}};
+
+            % --- NODES: SERVER & GLOBAL MODEL ----------------------------
+                % Cloud server node
+                      \node[server, font=\Large\bfseries, align=center]
+                          (cloud) at (6,7) {Aggregation\\Server};
+                
+                % Cloud server node
+                      \node[server, font=\Large\bfseries, align=center]
+                          (cloud) at (6,7) {Aggregation\\Server};
+                
+                % Fill cloud with semi-random red dots (malicious corruption)
+                \begin{scope}
+                  \clip (cloud.south west) rectangle (cloud.north east);
+                  \foreach \i in {1,...,190} {
+                    \pgfmathsetmacro\xrand{(rand*2.9) - 0.9}  % Horizontal range
+                    \pgfmathsetmacro\yrand{(rand*1.9) - 0.8}  % Vertical range
+                
+                    % Skip central band to avoid label (±0.15 around y=0)
+                    \ifdim \yrand pt < -0.25pt
+                      \fill[red, opacity=0.3] ([xshift=\xrand cm, yshift=\yrand cm]cloud.center) circle (0.05cm);
+                    \else
+                      \ifdim \yrand pt > 0.25pt
+                        \fill[red, opacity=0.3] ([xshift=\xrand cm, yshift=\yrand cm]cloud.center) circle (0.05cm);
+                      \fi
+                    \fi
+                  }
+                \end{scope}
+
+            \tikzset{
+              cuboid/.pic={
+                % parameters
+                \def\w{1}   % front width
+                \def\h{1.5} % front height
+                \def\d{0.4} % depth
+            
+                % front face corners
+                \coordinate (A)  at (0,0);
+                \coordinate (B)  at (\w,0);
+                \coordinate (C)  at (\w,\h);
+                \coordinate (D)  at (0,\h);
+            
+                % back face corners
+                \coordinate (A') at (\d,\d);
+                \coordinate (B') at ($(B)+(\d,\d)$);
+                \coordinate (C') at ($(C)+(\d,\d)$);
+                \coordinate (D') at ($(D)+(\d,\d)$);
+            
+                % draw faces
+                \fill[gray!20] (A)--(B)--(C)--(D)--cycle;
+                \fill[gray!30] (B)--(B')--(C')--(C)--cycle;
+                \fill[gray!10] (D)--(C)--(C')--(D')--cycle;
+            
+                % draw edges
+                \draw[black]
+                  (A)--(B)--(C)--(D)--cycle
+                  (A')--(B')--(C')--(D')--cycle
+                  (A)--(A') (B)--(B') (C)--(C') (D)--(D');
+            
+                % horizontal code numbers inside the cuboid (no overlap)
+                \node[text=green!70!black,font=\scriptsize] at (0.2, 0.3) {101};
+                \node[text=green!70!black,font=\scriptsize] at (0.6, 0.45) {0101};
+                \node[text=green!70!black,font=\scriptsize] at (0.3, 1.0) {1100};
+                \node[text=green!70!black,font=\scriptsize] at (0.7, 1.2) {0011};
+              }
+            }
+
+
+
+            % --- CUBOID SERVER TOWER ----------------------------------------
+            \node (cuboid) at ([xshift=1.5cm]cloud.east) {\tikz[scale=1]{\pic{cuboid};}};
+
+% --- INTERNET (Wi-Fi) “slice” ABOVE CUBOID (≈120° arcs) -------------
+\begin{scope}[shift={(cuboid.north)}, yshift=-0.1cm]
+  \foreach \r in {0.4,0.6,0.8}{
+    % start at angle=30° (cos30=0.866, sin30=0.5), then draw up to 150°
+    \draw[line width=3pt, blue!10, cap=round]
+      ({\r*0.866},{\r*0.5}) arc (30:150:\r);
+  }
+\end{scope}
+            
+            \node (globalmodel) at ([xshift=0cm]dev1.center |- cloud.center) {\tikz[scale=0.4]{\pic{simpleNNBlack};}};
+            \node[above=-5pt of globalmodel, text=red] {$w'$};
+
+            % --- ARROWS: UPLOAD LOCAL MODELS ------------------------------
+            \draw[arrow] (model1) -- coordinate[midway] (w1arrow) (cloud);
+            \draw[arrow, red, thick] (model2) -- coordinate[midway] (w2arrow) (cloud);
+                \begin{pgfonlayer}{background}
+                        \node[coordinate] (mal_top) at ([yshift=0.2cm]model2.north) {};
+                        \node[coordinate] (mal_bot) at ([yshift=-2.3cm]model2.south) {};
+                        \node[draw=red, fill=red!30, opacity=0.25, thick, rounded corners=4pt, fit=(mal_top)(mal_bot)(model2)] {};
+                \end{pgfonlayer}
+            \draw[arrow] (model3) -- coordinate[midway] (w3arrow) (cloud);
+            
+            % Formula symbols (same position as before, can be uncovered separately)
+            \node[above, xshift=-60pt, yshift=-35pt, font=\small] at (w1arrow) {$w_1$};
+            \node[above, xshift=10pt, yshift=-30pt, font=\small, text=red] at (w2arrow) {$w_2$};
+            \node[above, xshift=60pt,  yshift=-35pt, font=\small] at (w3arrow) {$w_3$};
+            
+            
+
+            % --- ARROW: AGGREGATION TO GLOBAL MODEL -----------------------
+            %\draw[arrow] (cloud) -- node[midway, above, font=\small, xshift=-3pt] {$[w_1, w_2, \ldots w_n]$} (globalmodel);
+            \draw[arrow, red, thick] (cloud) -- coordinate[midway] (agg) (globalmodel);
+            \node[above=2pt of agg, font=\small, xshift=-3pt] 
+                {$[w_1', \textcolor{red}{w_2'}, \ldots w_n']$};
+
+
+            
+            % --- ARROWS: DISTRIBUTE GLOBAL MODEL -------------------------
+            \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (a1) -- ++(0,-8) coordinate (a2) -- (a2 -| dev1.south) -- (dev1.south);
+            \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (b1) -- ++(0,-8) coordinate (b2) -- (b2 -| dev2.south) -- (dev2.south);
+            \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (c1) -- ++(0,-8) coordinate (c2) -- (c2 -| dev3.south) -- (dev3.south);
+
+            % --- SIDE LABELS: ALIGNMENT ----------------------------------
+            %\node (labelAnchor) at (-3,0) {};
+            %\node[anchor=east, font=\small] at (labelAnchor |- dev1) {Edge Devices:};
+            %\node[anchor=east, font=\small] at (labelAnchor |- user1) {Users:};
+            %\node[anchor=east, font=\small] at (labelAnchor |- data1) {Private Data:};
+
+            
+            
+% --- Notation box
+\node[anchor=north west, font=\small, align=left, text width=5.5cm, draw=black, 
+      rounded corners=3pt, inner sep=6pt, yshift=1.5cm]
+  (notation) at (current bounding box.north west) {
+  \textbf{Notation:}\\
+  $w_n$: Locally trained model weights\\
+  $w'$: Global weights after aggregation\\
+  $D_n$: Local dataset
+};
+
+% --- Combined explanation block (title + NN + formula + table) ---
+\node[align=left, anchor=north west, text width=12.0cm, name=explanation_block]
+  at ([xshift=10.0cm]notation.north east) {
+  \Large
+  \textbf{Malicious Node Participation:}\\[-0.1em]
+
+  \parbox{\linewidth}{
+    \tikz[scale=0.55, baseline] {
+      \pic {simpleNNRED};
+      \node[above=-5pt of bg.north, red, font=\large] {\( w' \)};
+      % Arrow that matches the NN box height
+      \draw[red, thick, ->, >=Stealth]
+        ([xshift=1.4cm, yshift=1.3cm]bg.east) -- ++(0,-2.8)
+        node[right, align=center, font=\large\bfseries\color{red}, yshift=20pt] 
+        {Model\\Performance\\Degrades};
+
+      % Descriptive bullet points to the right of the arrow
+      \uncover<1->{% Show these bullet points from the first click
+        \node[align=left, font=\large\bfseries, text width=6cm] 
+          at ([xshift=6.0cm, yshift=1.4cm]bg.east) {
+            • Data Poisoning
+          };
+
+        \node[align=left, font=\large\bfseries, text width=6cm] 
+          at ([xshift=6.0cm, yshift=0.4cm]bg.east) {
+            • Model Poisoning
+          };
+
+        \node[align=left, font=\large\bfseries, text width=6cm] 
+          at ([xshift=6.0cm, yshift=-0.6cm]bg.east) {
+            • Edge Device Malfunction
+          };
+      }
+    }
+  }
+
+  \vspace{1.4em}
+
+\uncover<2->{% Show this text and formula starting from the second click
+  Federated Averaging (FedAvg) is vulnerable to poisoning attacks on training data.\\[0.4em]
+
+    \[
+      w^{(t+1)} = \sum_{k=1}^K \frac{n_k}{n} w_k^{(t+1)}
+    \]
+  }
+
+  \uncover<2->{% Show the table on the third click
+    \textbf{where:}\\[0.2em]
+    \begingroup
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{|l|l|}
+      \hline
+      $w^{(t+1)}$ & updated global model at round $t{+}1$ \\
+      \hline
+      $w_k^{(t+1)}$ & local model update from client $k$ \\
+      \hline
+      $n_k$ & number of training samples on client $k$ \\
+      \hline
+      $n = \sum_{k=1}^K n_k$ & total number of training samples \\
+      \hline
+    \end{tabular}
+    \endgroup
+  }
+};
+
+\end{tikzpicture}%
+}
+\end{frame}
+
+
+%------------------------------------------------
+\section{Research Background}
+%------------------------------------------------
+
+\begin{frame}{Contents}
+  % make “covered” entries semi-transparent
+  \setbeamercovered{transparent}
+
+  % show only the current section fully, shade all others
+  \tableofcontents[
+    currentsection,
+    sectionstyle=show/shaded,
+    subsectionstyle=hide
+  ]
+\end{frame}
+
+%-----------------------------------------------
+
+\begin{frame}{Federated Large Language Models [FedLLM]}
+
+\textbf{LLM Challenges}
+   %~\cite{kairouz2021advances}
+\small
+\begin{itemize}
+    \item Prospects for short supply of high quality public data needed for learning.
+    \item Need for more specialized LLMs trained on data that cannot be published on the web.
+\end{itemize}
+
+\begin{center}
+\tikzset{
+  simpleNNBlack/.pic={%
+    % background rectangle
+    \node[fill=gray!10, draw=black,
+          rectangle, minimum width=2.4cm, minimum height=1.8cm,
+          rounded corners=6pt] (bg) at (0.8,-1.2) {};
+    % input layer
+    \foreach \i [count=\j from 1] in {1,2,3} {
+      \pgfmathparse{int(random(0,1))}
+      \ifnum\pgfmathresult=1
+        \node[fill=green!50, draw=black!40, circle,
+              minimum size=8pt, inner sep=2pt] (in\i)
+          at (0,-\j*0.6) {};
+      \else
+        \node[fill=green!30, draw=black!40, circle,
+              minimum size=8pt, inner sep=2pt] (in\i)
+          at (0,-\j*0.6) {};
+      \fi
+    }
+    % hidden layer
+    \foreach \i [count=\j from 1] in {1,2,3} {
+      \pgfmathparse{int(random(0,1))}
+      \ifnum\pgfmathresult=1
+        \node[fill=green!50, draw=black!30, circle,
+              minimum size=8pt, inner sep=2pt] (h\i)
+          at (0.8,-\j*0.6) {};
+      \else
+        \node[fill=green!10, draw=black!30, circle,
+              minimum size=8pt, inner sep=2pt] (h\i)
+          at (0.8,-\j*0.6) {};
+      \fi
+    }
+    % output node
+    \node[fill=green!30, draw=black!40, circle,
+          minimum size=8pt, inner sep=2pt] (out1)
+      at (1.6,-1.2) {};
+    % connections
+    \foreach \i in {1,2,3}{%
+      \foreach \j in {1,2,3}{%
+        \draw[thick, shorten <=2pt, shorten >=2pt, black]
+          (in\i) -- (h\j);
+      }
+      \draw[thick, shorten <=2pt, shorten >=2pt, black]
+        (h\i) -- (out1);
+    }
+  }
+}
+\begin{tikzpicture}[scale=0.88, every node/.style={scale=0.88}]
+  \node[
+    fill=cyan!5, % light blue
+    draw=black!70, % blue border (optional)
+    rounded corners=8pt,
+    minimum width=14.5cm, % adjust to fit your content
+    minimum height=5.1cm, % adjust to fit your content
+    anchor=south west
+  ] (bgbox) at (-2.25,-2.4) {}; % adjust position as needed
+  % Backmost “paper”
+  \node[
+    draw=black,
+    fill=yellow!10,
+    minimum width=3cm,
+    minimum height=4cm,
+    rounded corners=3pt,
+    thick,
+    xshift=4pt, yshift=-4pt
+    ,drop shadow
+  ] (layer3) at (0,0) {};
+
+  % Middle “paper”
+  \node[
+    draw=black,
+    fill=yellow!15,
+    minimum width=3cm,
+    minimum height=4cm,
+    rounded corners=3pt,
+    thick,
+    xshift=2pt, yshift=-2pt
+  ] (layer2) at (0,0) {};
+
+  % Top “paper” with drop shadow, named 'doc'
+  \node[
+    name=doc,
+    draw=black,
+    fill=yellow!20,
+    minimum width=3cm,
+    minimum height=4cm,
+    rounded corners=3pt,
+    thick
+  ] at (0,0) {};
+
+% Option A: yshift inside, align=center
+\node[
+  font=\tiny,
+  align=center,
+  yshift=8pt
+] at (doc.north) {Data\\Text Documents};
+
+  % -- Symbols inside (same size circles), centered vertically around doc.center --
+  % Dollar sign: big & dark green
+  \node[
+    circle,
+    draw=black,
+    fill=green!30,
+    minimum size=1cm,
+    line width=0.7pt
+  ] (fin)
+    at ($(doc.center)+(0,0.6)$)
+    {\Large\textcolor{green!50!black}{\textbf{\$}}};
+
+  % Label above the financial symbol
+  \node[font=\tiny, align=center]
+    at (fin.north) [yshift=8pt]
+    {Financial\\Information};
+
+  % Medical cross: red cross inside red‐tinted circle
+  \node[
+    circle,
+    draw=black,
+    fill=red!30,
+    minimum size=1cm,
+    line width=0.7pt
+  ] (med)
+    at ($(doc.center)+(0,-1.2)$)
+    {\Large\textcolor{red!80!black}{\textbf{+}}};
+
+  % Label above the medical symbol
+  \node[font=\tiny, align=center]
+    at (med.north) [yshift=8pt]
+    {Medical\\Information};
+
+    % big curly brace at right of the three stacked pages
+\draw[thick,decorate,decoration={brace,amplitude=20pt}]
+  ($(doc.north east)+(0.4,0)$) -- ($(doc.south east)+(0.4,0)$)
+  node[midway,xshift=8pt,align=center,font=\tiny] {};
+
+% Right: layered NN box with the NN on top
+  \begin{scope}[xshift=5cm]
+    % Backmost layer
+    \node[
+      draw=black!60,
+      fill=gray!20,
+      minimum width=3cm,
+      minimum height=4cm,
+      rounded corners=3pt,
+      thick,
+      xshift=4pt, yshift=-4pt,
+      drop shadow
+    ] {};
+    % Middle layer
+    \node[
+      draw=black!60,
+      fill=gray!15,
+      minimum width=3cm,
+      minimum height=4cm,
+      rounded corners=3pt,
+      thick,
+      xshift=2pt, yshift=-2pt
+    ] {};
+    % Topmost “page” with drop shadow
+    
+    \node[
+      name=nnbox,
+      draw=black,
+      fill=white,
+      minimum width=3cm,
+      minimum height=4cm,
+      rounded corners=3pt,
+      thick
+    ] {};
+
+% Text above NN box (no itemize inside node!)
+\node[font=\tiny, align=left, anchor=north west] at ([xshift=2pt,yshift=-2pt]nnbox.north west) {%
+  {Tasks:}\\
+  $\bullet$ Question Answering\\
+  $\bullet$ Text Summarization\\
+  $\bullet$ Sentiment Analysis
+};
+
+% Label above NN inside nnbox
+\node[font=\tiny] at ([yshift=-50pt]nnbox.north) {Local LLM};
+
+    % Place the NN *after* drawing the pages so it sits on top
+    \node at (nnbox.south)[yshift=35pt] {\tikz[scale=0.7]{\pic{simpleNNBlack};}};
+    % Optional label
+    \node[font=\tiny] at (nnbox.north) [yshift=4pt] {FedLLM};
+  \end{scope}
+
+      % big curly brace at right of the three stacked pages
+\draw[thick,decorate,decoration={brace,amplitude=20pt}]
+  ($(nnbox.north east)+(0.4,0)$) -- ($(nnbox.south east)+(0.4,0)$)
+  node[midway,xshift=8pt,align=center,font=\tiny] {};
+
+  % Third box: Global LLM (single box, not stacked)
+\begin{scope}[xshift=10cm]
+  % Single box for Global LLM
+  \node[
+    name=globalbox,
+    draw=black,
+    fill=white,
+    minimum width=3cm,
+    minimum height=4cm,
+    rounded corners=3pt,
+    thick,
+    drop shadow
+  ] {};
+
+    % Place the NN *after* drawing the pages so it sits on top
+    \node at (globalbox.south)[yshift=35pt] {\tikz[scale=0.7]{\pic{simpleNNBlack};}};
+    % Optional label
+% Text above NN box (no itemize inside node!)
+\node[font=\tiny, align=left, anchor=north west] at ([xshift=2pt,yshift=-2pt]globalbox.north west) {%
+  {Institutions:}\\
+  $\bullet$ Hospitals\\
+  $\bullet$ Banks 
+};
+
+  % Label at the top
+  \node[font=\tiny] at (globalbox.north) [yshift=4pt] {Global LLM};
+\end{scope}
+
+\end{tikzpicture}
+\end{center}
+\end{frame}
+%------------------------------------------------
+
+%------------------------------------------------
+\begin{frame}[t]{Issues Concerning Conventional Methods}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+
+  \resizebox{1.0\textwidth}{!}{%
+
+  \begin{tikzpicture}
+% === styles (same as before) ===
+\tikzset{
+  device/.style={draw, rectangle, rounded corners, minimum width=2cm, minimum height=1.2cm, fill=blue!10},
+  user/.style={circle, draw, minimum size=0.6cm, fill=black!20},
+  model/.style={circle, draw=black, fill=green!20, minimum size=1cm},
+  server/.style={cloud, draw, aspect=2, fill=gray!10, minimum width=1.5cm, minimum height=1.0cm},
+  arrow/.style={thick, ->, >=Stealth},
+  textnode/.style={fill=green!10, draw, rounded corners, font=\small, align=center, minimum width=2.8cm},
+  simpleNNColored/.pic={%
+    \node[fill=gray!10, draw=black, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+    \foreach \i [count=\j from 1] in {1,2,3}
+      \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+    \foreach \i [count=\j from 1] in {1,2,3}
+      \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+    \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+    \foreach \i in {1,2,3}{%
+      \foreach \j in {1,2,3}{\draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (in\i) -- (h\j);}
+      \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (h\i) -- (out1);
+    }
+  },
+  simpleNNBlack/.pic={%
+    \node[fill=red!10, draw=red, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+    \foreach \i [count=\j from 1] in {1,2,3} {
+      \pgfmathparse{int(random(0,1))}
+      \ifnum\pgfmathresult=1
+        \node[fill=red!50, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+      \else
+        \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+      \fi
+    }
+    \foreach \i [count=\j from 1] in {1,2,3} {
+      \pgfmathparse{int(random(0,1))}
+      \ifnum\pgfmathresult=1
+        \node[fill=red!50, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+      \else
+        \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+      \fi
+    }
+    \node[fill=red!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+    \foreach \i in {1,2,3}{%
+      \foreach \j in {1,2,3}{\draw[thick, shorten <=2pt, shorten >=2pt, black] (in\i) -- (h\j);}
+      \draw[thick, shorten <=2pt, shorten >=2pt, black] (h\i) -- (out1);
+    }
+  },
+  simpleNNRED/.pic={%
+    \foreach \i [count=\j from 1] in {1,2,3} {
+      \pgfmathparse{int(random(0,1))}
+      \ifnum\pgfmathresult=1
+        \node[fill=red!50, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+      \else
+        \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+      \fi
+    }
+    \foreach \i [count=\j from 1] in {1,2,3} {
+      \pgfmathparse{int(random(0,1))}
+      \ifnum\pgfmathresult=1
+        \node[fill=red!50, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+      \else
+        \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+      \fi
+    }
+    \node[fill=red!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+    \foreach \i in {1,2,3}{%
+      \foreach \j in {1,2,3}{\draw[thick, shorten <=2pt, shorten >=2pt, black] (in\i) -- (h\j);}
+      \draw[thick, shorten <=2pt, shorten >=2pt, black] (h\i) -- (out1);
+    }
+    \begin{pgfonlayer}{background}
+      \node[draw=red, fill=red!10, thick, rounded corners=6pt,
+            minimum width=2.4cm, minimum height=1.8cm,
+            fit=(in1)(in2)(in3)(h1)(h2)(h3)(out1), inner sep=0pt] {};
+    \end{pgfonlayer}
+  }
+}
+
+% === devices / data / users ===
+\node[device] (dev1) at (0,0)   {Smartphone};
+\node[device] (dev2) at (6,0)   {IoT Device};
+\node[device] (dev3) at (12,0)  {Laptop};
+
+\node[cylinder, draw=black, fill=orange!20, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data1) at ([yshift=0.5cm]dev1.north) {D$_1$};
+\node[cylinder, draw=black, fill=red!20, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data2) at ([yshift=0.5cm]dev2.north) {D$_2$};
+\node[cylinder, draw=black, fill=brown!20, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data3) at ([yshift=0.5cm]dev3.north) {D$_3$};
+
+\node[user, below=1.0cm of dev1] (user1) {};
+\node[user, below=1.0cm of dev2] (user2) {};
+\node[user, below=1.0cm of dev3] (user3) {};
+\foreach \u in {user1,user2,user3}{%
+  \draw[fill=black!20, draw=black, rounded corners=6pt]
+    ([xshift=-0.35cm]\u.south) rectangle ++(0.70cm,-1.00cm);
+}
+
+% === local models ===
+\node (model1) at ([yshift=2.0cm]dev1.north) {\tikz[scale=0.4]{\pic{simpleNNColored={orange!60}};}};
+\node (model2) at ([yshift=2.0cm]dev2.north) {\tikz[scale=0.4]{\pic{simpleNNColored={red!60}};}};
+\node (model3) at ([yshift=2.0cm]dev3.north) {\tikz[scale=0.4]{\pic{simpleNNColored={brown!60}};}};
+
+% === server & tower ===
+% was: \node[server, name=cloud] at (6,7) {Aggregation Server};
+% remove the duplicate cloud line; keep just one:
+\node[server, name=cloud,
+      minimum width=1.0cm,   % narrower cloud
+      minimum height=0.6cm,  % shorter cloud
+      inner sep=1pt,         % tighter padding
+      text width=2.6cm,      % wrap label so it fits
+      align=center,
+      font=\Large            % keep enlarged label if you like
+] at (6,7) {Aggregation\\Server};
+
+
+\begin{scope}
+  \clip (cloud.south west) rectangle (cloud.north east);
+  \foreach \i in {1,...,190} {
+    \pgfmathsetmacro\xrand{(rand*2.9) - 0.9}
+    \pgfmathsetmacro\yrand{(rand*1.9) - 0.8}
+    \ifdim \yrand pt < -0.25pt
+      \fill[red, opacity=0.3] ([xshift=\xrand cm, yshift=\yrand cm]cloud.center) circle (0.05cm);
+    \else
+      \ifdim \yrand pt > 0.25pt
+        \fill[red, opacity=0.3] ([xshift=\xrand cm, yshift=\yrand cm]cloud.center) circle (0.05cm);
+      \fi
+    \fi
+  }
+\end{scope}
+
+\tikzset{cuboid/.pic={
+  \def\w{1}\def\h{1.5}\def\d{0.4}
+  \coordinate (A) at (0,0);
+  \coordinate (B) at (\w,0);
+  \coordinate (C) at (\w,\h);
+  \coordinate (D) at (0,\h);
+  \coordinate (A') at (\d,\d);
+  \coordinate (B') at ($(B)+(\d,\d)$);
+  \coordinate (C') at ($(C)+(\d,\d)$);
+  \coordinate (D') at ($(D)+(\d,\d)$);
+  \fill[gray!20] (A)--(B)--(C)--(D)--cycle;
+  \fill[gray!30] (B)--(B')--(C')--(C)--cycle;
+  \fill[gray!10] (D)--(C)--(C')--(D')--cycle;
+  \draw (A)--(B)--(C)--(D)--cycle
+        (A')--(B')--(C')--(D')--cycle
+        (A)--(A') (B)--(B') (C)--(C') (D)--(D');
+  \node[text=green!70!black,font=\scriptsize] at (0.2, 0.3) {101};
+  \node[text=green!70!black,font=\scriptsize] at (0.6, 0.45) {0101};
+  \node[text=green!70!black,font=\scriptsize] at (0.3, 1.0) {1100};
+  \node[text=green!70!black,font=\scriptsize] at (0.7, 1.2) {0011};
+}}
+\node (cuboid) at ([xshift=1.5cm]cloud.east) {\tikz[scale=1]{\pic{cuboid};}};
+\begin{scope}[shift={(cuboid.north)}, yshift=-0.1cm]
+  \foreach \r in {0.4,0.6,0.8}{
+    \draw[line width=3pt, blue!10, cap=round]
+      ({\r*0.866},{\r*0.5}) arc (30:150:\r);
+  }
+\end{scope}
+
+\node (globalmodel) at ([xshift=0cm]dev1.center |- cloud.center) {\tikz[scale=0.4]{\pic{simpleNNBlack};}};
+\node[above=-5pt of globalmodel, text=red] {$w'$};
+
+% === arrows ===
+\draw[arrow] (model1) -- coordinate[midway] (w1arrow) (cloud);
+\draw[arrow, red, thick] (model2) -- coordinate[midway] (w2arrow) (cloud);
+\begin{pgfonlayer}{background}
+  \node[coordinate] (mal_top) at ([yshift=0.2cm]model2.north) {};
+  \node[coordinate] (mal_bot) at ([yshift=-2.3cm]model2.south) {};
+  \node[draw=red, fill=red!30, opacity=0.25, thick, rounded corners=4pt, fit=(mal_top)(mal_bot)(model2)] {};
+\end{pgfonlayer}
+\draw[arrow] (model3) -- coordinate[midway] (w3arrow) (cloud);
+\node[above, xshift=-60pt, yshift=-35pt, font=\small] at (w1arrow) {$w_1$};
+\node[above, xshift=10pt, yshift=-30pt, font=\small, text=red] at (w2arrow) {$w_2$};
+\node[above, xshift=60pt,  yshift=-35pt, font=\small] at (w3arrow) {$w_3$};
+
+\draw[arrow, red, thick] (cloud) -- coordinate[midway] (agg) (globalmodel);
+\node[above=2pt of agg, font=\small, xshift=-3pt] {$[w_1', \textcolor{red}{w_2'}, \ldots w_n']$};
+
+\draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (a1) -- ++(0,-8) coordinate (a2) -- (a2 -| dev1.south) -- (dev1.south);
+\draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (b1) -- ++(0,-8) coordinate (b2) -- (b2 -| dev2.south) -- (dev2.south);
+\draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (c1) -- ++(0,-8) coordinate (c2) -- (c2 -| dev3.south) -- (dev3.south);
+
+% === notation ===
+%\node[anchor=north west, font=\small, align=left, text width=5.5cm, draw=black, 
+%      rounded corners=3pt, inner sep=6pt, yshift=1.5cm]
+%  (notation) at (current bounding box.north west) {
+%  \textbf{Notation:}\\
+%  $w_n$: Locally trained model weights\\
+%  $w'$: Global weights after aggregation\\
+%  $D_n$: Local dataset
+%};
+
+% === right block (FedAvg removed) ===
+\node[align=left, anchor=north west, text width=12.0cm, name=explanation_block]
+  at ([xshift=6.0cm]cloud.north east) {
+  \Large \textbf{Malicious Node Participation:}\\[-0.1em]
+  \parbox{\linewidth}{
+    \tikz[scale=0.55, baseline] {
+      \pic {simpleNNRED};
+      \node[above=-5pt of bg.north, red, font=\large] {\( w' \)};
+      \draw[red, thick, ->, >=Stealth]
+        ([xshift=1.4cm, yshift=1.3cm]bg.east) -- ++(0,-2.8)
+        % was: node[right, align=center, font=\small\color{red}, yshift=20pt] {Model\\Performance\\Degrades};
+        node[right, align=center, font=\large\bfseries\color{red}, yshift=20pt] {Model \\ Degrades};
+      \node[align=left, font=\bfseries\large, text width=6cm] at ([xshift=6.2cm, yshift=1.4cm]bg.east) {• Data Poisoning};
+      \node[align=left, font=\bfseries\large, text width=6cm] at ([xshift=6.2cm, yshift=0.4cm]bg.east) {• Model Poisoning};
+      \node[align=left, font=\bfseries\large, text width=6cm] at ([xshift=6.2cm, yshift=-0.6cm]bg.east) {• Edge Device Malfunction};
+    }
+  }
+};
+
+% =====================================================
+% Gaussian section ANCHORED to the right block
+% =====================================================
+% Title box centered under the right column
+\node (titlebox) at ([yshift=-1.1cm]explanation_block.south)
+  [draw=black!50, fill=yellow!75, rounded corners=6pt, thick,
+   inner sep=6pt, font=\bfseries\Large, align=center]
+  {\shortstack[c]{Observation of weight values each node sends\\
+  Removal of those farthest from the mean}\textsuperscript{\scriptsize[1]}};
+
+
+% Gaussian plot directly under that title
+% Gaussian plot directly under that title (narrower & taller)
+\begin{scope}[shift={(titlebox.south)}, yshift=-4.6cm, xscale=0.65, yscale=1.35]
+  % axis baseline with arrow to the right
+  \draw[thick] (-5.8,0) -- (6.3,0) [->];
+
+  % Normal curve (unchanged formula; scaling handles shape)
+  \draw[very thick]
+    plot[domain=-5.2:5.2, samples=200]
+      (\x,{2.2*exp(-(\x*\x)/6)});
+
+  % dashed verticals at approx +-3 (auto-scaled)
+  \draw[dashed] (-3,0) -- (-3,{2.2*exp(-9/6)});
+  \draw[dashed] ( 3,0) -- ( 3,{2.2*exp(-9/6)});
+
+  % ticks
+  \draw (-3,0) -- ++(0,-0.12);
+  \draw ( 3,0) -- ++(0,-0.12);
+
+  % title over the curve
+  \node[font=\bfseries\Large] at (0,2.7) {Statistical distribution of weights};
+
+  % red outlier labels
+  \node[anchor=west, text=red!80, font=\bfseries\Large] at (-5.6,1.55) {Outlier:};
+  \node[text=red!80, font=\bfseries\Large, yshift=-1pt] at (-4.35,0.75) {$w_2$};
+  \node[text=red!80, font=\bfseries\Large, yshift=-1pt] at ( 4.35,0.75) {$w_2$};
+
+  % 5% / 90% / 5%
+  \node[font=\bfseries\Large] at (-4.9,-0.45) {5\%};
+  \node[font=\bfseries\Large] at ( 0.0,-0.45) {90\%};
+  \node[font=\bfseries\Large] at ( 4.9,-0.45) {5\%};
+\end{scope}
+
+
+
+% === Bottom yellow banner (below whole figure) ===
+\node[
+  fill=yellow!75,              % fixed: was yellow!5S5
+  draw=yellow!60!black,
+  rounded corners=3pt,
+  font=\bfseries\Large,
+  align=center,
+  inner sep=6pt,
+  text width=26.5cm,           % 26cm was very wide; adjust as needed
+  anchor=north
+] at ([yshift=-3mm]current bounding box.south)
+{Applying existing defense methods to LLMs is not effective.\\
+We consider defense strategies on the central server side that use only limited parameters.};
+
+
+
+\end{tikzpicture}
+
+}
+\end{frame}
+
+%-----------------------------------------------------------------------------------------------------
+\subsection{Federated Large Language Models [FedLLM]}
+%-----------------------------------------------------------------------------------------------------
+
+
+
+
+%------------------------------------------------
+\subsection{Proposed Method}
+%------------------------------------------------
+
+\begin{frame}[t]{Proposed Method}
+  \footnotesize
+  \usetikzlibrary{decorations.pathmorphing,positioning,fit,shapes,arrows.meta,shapes.geometric}
+  \centering
+  \resizebox{0.9\textwidth}{!}{%
+    \begin{tikzpicture}
+        % --- STYLES ---------------------------------------------------
+        \tikzset{
+            device/.style={draw, rectangle, rounded corners, minimum width=2cm, minimum height=1.2cm, fill=blue!10},
+            user/.style={circle, draw, minimum size=0.6cm, fill=black!20},
+            model/.style={circle, draw=black, fill=green!20, minimum size=1cm},
+            server/.style={cloud, draw, aspect=2, fill=gray!10, minimum width=1.5cm, minimum height=1.0cm},
+            arrow/.style={thick, ->, >=Stealth},
+            textnode/.style={fill=green!10, draw, rounded corners, font=\small, align=center, minimum width=2.8cm},
+            simpleNNColored/.pic={%
+                \node[fill=gray!10, draw=black, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+                \foreach \i [count=\j from 1] in {1,2,3}
+                    \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+                \foreach \i [count=\j from 1] in {1,2,3}
+                    \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+                \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+                \foreach \i in {1,2,3}{%
+                    \foreach \j in {1,2,3}{%
+                        \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (in\i) -- (h\j);
+                    }
+                    \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (h\i) -- (out1);
+                }
+            }
+        }
+
+% Macro to draw a simple NN symbol at a given anchor and color
+\newcommand{\SimpleNN}[3]{
+  % #1: anchor coordinate
+  % #2: vertical offset (for stacking)
+  % #3: color (e.g., red!40 or orange!30)
+  \begin{scope}[shift={(#1)}, yshift={#2}]
+    % Input layer
+    \foreach \i in {0,1,2}
+      \node[circle,draw,fill=cyan!30,minimum size=0.18cm,inner sep=0pt] (in\i) at (0,-\i*0.25) {};
+    % Hidden layer
+    \foreach \i in {0,1,2}
+      \node[circle,draw,fill=orange!30,minimum size=0.18cm,inner sep=0pt] (hid\i) at (0.3,-\i*0.25) {};
+    % Output layer
+    \foreach \i in {0,1}
+      \node[circle,draw,fill=#3,minimum size=0.18cm,inner sep=0pt] (out\i) at (0.6,-0.125-\i*0.25) {};
+    % Connections
+    \foreach \i in {0,1,2}
+      \foreach \j in {0,1,2}
+        \draw[gray,thin] (in\i) -- (hid\j);
+    \foreach \i in {0,1,2}
+      \foreach \j in {0,1}
+        \draw[gray,thin] (hid\i) -- (out\j);
+  \end{scope}
+}
+
+
+        % --- NODES: DEVICES -------------------------------------------
+        \node[device] (dev1) at (0,0)   {Smartphone};
+        \node[device] (dev2) at (6,0)   {IoT Device};
+        \node[device] (dev3) at (12,0)  {Laptop};
+
+        % --- NODES: DATA CYLINDERS ------------------------------------
+        \node[cylinder, draw=black, fill=orange!20, shape border rotate=90, aspect=0.25, 
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data1) at ([yshift=0.5cm]dev1.north) {D$_1$};
+
+        \node[cylinder, draw=black, fill=red!20, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data2) at ([yshift=0.5cm]dev2.north) {D$_2$};
+
+        \node[cylinder, draw=black, fill=brown!20, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data3) at ([yshift=0.5cm]dev3.north) {D$_3$};
+
+        % --- NODES: USERS --------------------------------------------
+        \node[user, below=1.0cm of dev1] (user1) {};
+        \node[user, below=1.0cm of dev2] (user2) {};
+        \node[user, below=1.0cm of dev3] (user3) {};
+        \foreach \u in {user1,user2,user3}{%
+            \draw[fill=black!20, draw=black, rounded corners=6pt]
+                ([xshift=-0.35cm]\u.south) rectangle ++(0.70cm,-1.00cm);
+        }
+
+        % --- NODES: LOCAL MODELS -------------------------------------
+        \node (model1) at ([yshift=2.0cm]dev1.north) {\tikz[scale=0.4]{\pic{simpleNNColored={orange!60}};}};
+        \node (model2) at ([yshift=2.0cm]dev2.north) {\tikz[scale=0.4]{\pic{simpleNNColored={red!60}};}};
+        \node (model3) at ([yshift=2.0cm]dev3.north) {\tikz[scale=0.4]{\pic{simpleNNColored={brown!60}};}};
+
+        % --- NODES: SERVER & GLOBAL MODEL ----------------------------
+              \node[server, font=\Large\bfseries, align=center]
+                (cloud) at (6,7) {Aggregation\\Server};
+
+
+% Manual anchor point for the stack
+\coordinate (stackanchor) at ([xshift=3.0cm, yshift=1.0cm]cloud.east);
+
+% Stack of data packages (gray boxes) to the right of the cloud, offset in x and y
+\foreach \i in {0,...,3} {
+  \node[
+    draw=black, fill=gray!10, rounded corners=2pt,
+    minimum width=3cm, minimum height=1.8cm
+  ] (stackdoc\i) at ([xshift={0.18*\i cm}, yshift={-0.28*\i cm}]stackanchor) {};
+}
+
+% Text label inside the topmost tile
+\node[
+  text width=3.0cm,
+  align=center,
+  font=\small,
+  text=black,
+  xshift=0.7cm,
+  yshift=-0.8cm,
+  anchor=center,
+  inner sep=2pt,
+] at (stackdoc0.center) {weight values $w_n$};
+
+% Text above the stack tiles
+\node[
+  text width=5cm,
+  align=center,
+  font=\small,
+  anchor=south,
+  yshift=0.1cm
+] at (stackdoc0.north) {Feature extraction from each learning layer of the model.};
+
+% 100% vertical, mirrored, large curly bracket to the left of the stack
+\draw[thick,decorate,decoration={brace, amplitude=16pt}]
+  ([xshift=-2.5cm]stackdoc3.south) -- ([xshift=-2.0cm]stackdoc0.north);
+
+% Decision tree (3 levels) to the right of the stack
+\begin{scope}
+  % Set anchor for the tree (to the right of stackdoc1)
+  \coordinate (treeanchor) at ([xshift=4.0cm, yshift=0.7cm]stackdoc1.east);
+
+  % Level 0 (root)
+  \node[draw, circle, minimum size=0.5cm, thick, fill=green!20] (tree0) at (treeanchor) {};
+
+  % Level 1
+  \node[draw, circle, minimum size=0.45cm, thick, fill=blue!10] (tree1a) at ([yshift=-0.9cm, xshift=-0.7cm]tree0) {};
+  \node[draw, circle, minimum size=0.45cm, thick, fill=blue!10] (tree1b) at ([yshift=-0.9cm, xshift=0.7cm]tree0) {};
+  \draw[thick] (tree0) -- (tree1a);
+  \draw[thick] (tree0) -- (tree1b);
+
+  % Level 2
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2a) at ([yshift=-0.9cm, xshift=-0.4cm]tree1a) {};
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2b) at ([yshift=-0.9cm, xshift=0.4cm]tree1a) {};
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2c) at ([yshift=-0.9cm, xshift=-0.4cm]tree1b) {};
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2d) at ([yshift=-0.9cm, xshift=0.4cm]tree1b) {};
+  \draw[thick] (tree1a) -- (tree2a);
+  \draw[thick] (tree1a) -- (tree2b);
+  \draw[thick] (tree1b) -- (tree2c);
+  \draw[thick] (tree1b) -- (tree2d);
+\end{scope}
+
+% Define custom arrow start and end for full manipulation
+\coordinate (arrowstart) at ([xshift=0.5cm, yshift=-0.5cm]stackdoc1.east);
+\coordinate (arrowend)   at ([xshift=-0.9cm, yshift=-1.2cm]tree0.west); % Adjust xshift/yshift as desired
+
+% Draw a thick horizontal arrow
+\draw[->, thick] (arrowstart) -- (arrowend);
+
+% Text above the decision tree
+\node[
+  text width=4.5cm,
+  align=center,
+  font=\small,
+  anchor=south,
+  yshift=0.544cm
+] at (tree0.north) {Machine Learning Model};
+
+% Compute midpoint between tree2a and tree2d for centering the box
+\path (tree2a) -- (tree2d) coordinate[pos=0.5] (treebottomcenter);
+
+% Draw a large box centered underneath the decision tree
+\node[
+  draw,
+  thick,
+  rounded corners=4pt,
+  minimum width=5.5cm,
+  minimum height=4.2cm,
+  anchor=north,
+  fill=gray!5
+] (underbox) at ([yshift=-0.7cm]treebottomcenter) {};
+
+% 1. Calculate the left and right bottom corners of the box
+\path (underbox.south west) ++(0, -0.6cm) coordinate (braceleft);
+\path (underbox.south east) ++(0, -0.6cm) coordinate (braceright);
+
+% 2. Draw a curly bracket under the box
+\draw[decorate, thick, decoration={brace, mirror,amplitude=10pt}]
+  (braceright) -- (braceleft);
+
+  % Define the center point below the bracket for the first box
+\coordinate (layercenter) at ($ (underbox.south) + (0,-1.0cm) $);
+
+% Layer box style: wider, less tall, light gray, regular font
+\tikzset{layerbox/.style={
+    draw,
+    fill=gray!10,
+    minimum width=4.5cm,
+    minimum height=0.45cm,
+    font=\Small,
+    rounded corners=2pt,
+    anchor=center
+}}
+
+% Draw the boxes, with less spacing (yshift)
+\node[layerbox] (layer1) at (layercenter) {Layer 1};
+\node[layerbox] (layer2) at ([yshift=-0.80cm]layer1) {Layer 2};
+\node[layerbox] (layer3) at ([yshift=-0.80cm]layer2) {Layer 3};
+\node[layerbox] (layer4) at ([yshift=-1.9cm]layer2) {Layer ($l{-}1$)};
+\node[layerbox] (layer5) at ([yshift=-0.80cm]layer4) {Layer ($l$)};
+
+% Arrows between boxes
+\draw[->, thick] (layer1.south) -- (layer2.north);
+\draw[->, thick] (layer2.south) -- (layer3.north);
+
+% Dotted ellipsis
+\node[font=\Large] at ([yshift=-0.38cm]layer3) {$\vdots$};
+
+%\draw[->, thick] (layer4.north) -- ([yshift=0.07cm]layer4.north);
+\draw[->, thick] (layer4.south) -- (layer5.north);
+
+% Position for the table: to the right of the boxes, closer
+\coordinate (tableright) at ([xshift=3.2cm, yshift=-0.2cm]layer3);
+
+
+
+% 1. Define the anchor for the stack of NNs (adjust shifts for fine tuning)
+\coordinate (nnstackanchor) at ([xshift=1.0cm, yshift=2.4cm]underbox.south west);
+
+% 2. Draw the stack of NNs with full position control
+\foreach \n [evaluate=\n as \y using {-(\n-1)*0.65cm}] in {1,2,3} {
+  \SimpleNN{nnstackanchor}{\y}{green!40}
+}
+
+% 1. Define the anchor for the stack of NNs at the bottom right of the box
+\coordinate (nnstackanchorr) at ([xshift=-1.4cm, yshift=2.4cm]underbox.south east);
+
+% At the bottom right of the box: one red NN (poisoned)
+\foreach \n [evaluate=\n as \y using {-(\n-1)*0.65cm}] in {1,2,3} {
+  \ifnum\n=2
+    \SimpleNN{nnstackanchorr}{\y}{red!50}
+  \else
+    \SimpleNN{nnstackanchorr}{\y}{green!40}
+  \fi
+}
+
+% Example: set the base coordinate for the plus sign in the center of the box
+\coordinate (pluscenter) at ([xshift=0cm, yshift=1.5cm]underbox.south);
+% Draw a large plus sign at the custom coordinate
+\node[font=\bfseries\LARGE, text=gray!60] at (pluscenter) {+};
+
+% Left stack: label above "normal" NNs
+\node[
+  font=\small, text=black, align=center,
+  anchor=south,
+  yshift=0.3cm,
+  text width=2.0cm
+] at (nnstackanchor) {normal weight value $w$};
+
+% Right stack: label above "abnormal" NNs
+\node[
+  font=\small, text=black, align=center,
+  anchor=south,
+  yshift=0.3cm,
+  text width=2.1cm
+] at (nnstackanchorr) {abnormal weight value $w$};
+
+% Define coordinate to the right of the decision tree root (tree0)
+\coordinate (grayboxanchor) at ([xshift=3.5cm, yshift=-1.0cm]tree0.east);
+
+% Draw a light gray filled box at this anchor
+\node[
+  draw,
+  fill=gray!15,
+  minimum width=1.0cm,
+  minimum height=2cm,
+  anchor=west,
+  rounded corners=4pt
+] (graybox) at (grayboxanchor) {};
+
+% Fully manual control for the green hollow circle's position
+\coordinate (greencircleanchor) at ([xshift=0.0cm, yshift=-0.5cm]graybox.north);
+\node[
+  draw=green!30!black!40!white,
+  line width=5pt,
+  fill=none,
+  circle, 
+  minimum size=0.7cm,
+  anchor=center
+] (greencircle) at (greencircleanchor) {};
+
+% 1. Define anchor for the cross; adjust xshift/yshift for full control
+\coordinate (redcrossanchor) at ([xshift=0.0cm, yshift=0.5cm]graybox.south);
+
+% 2. Draw a 45-degree cross (wrong symbol) at that anchor
+\begin{scope}
+  % You can change crosssize for length of arms, and crosswidth for thickness
+  \def\crosssize{0.4cm}
+  \def\crosswidth{6pt}
+  % First arm: 45-degree angle
+  \draw[line width=\crosswidth, red!40!black!50!white]
+    ([shift={(-\crosssize,-\crosssize)}]redcrossanchor) -- 
+    ([shift={(\crosssize,\crosssize)}]redcrossanchor);
+  % Second arm: 135-degree angle
+  \draw[line width=\crosswidth, red!40!black!50!white]
+    ([shift={(-\crosssize,\crosssize)}]redcrossanchor) -- 
+    ([shift={(\crosssize,-\crosssize)}]redcrossanchor);
+\end{scope}
+
+
+        
+        % --- GLOBAL MODEL --------------------------------------------
+        \node (globalmodel) at ([xshift=0cm]dev1.center |- cloud.center) {\tikz[scale=0.4]{\pic{simpleNNColored={black}};}};
+        \node[above=-5pt of globalmodel, text=red] {$w'$};
+
+        % --- ARROWS: UPLOAD LOCAL MODELS ------------------------------
+        \draw[arrow] (model1) -- coordinate[midway] (w1arrow) (cloud);
+        \path (model2) -- coordinate[pos=0.5] (breakmid) (cloud);
+        \coordinate (breakbot) at ($(breakmid)+(0,-0.3)$);
+        \draw[arrow, red, thick] (model2) -- (breakbot);
+        \draw[decorate, decoration={snake, segment length=15pt, amplitude=1.2pt}, red, thick]
+          ($(breakmid)+( -0.4, 0.1)$) -- ($(breakmid)+( 0.4, 0.1)$);
+        \draw[decorate, decoration={snake, segment length=15pt, amplitude=1.2pt}, red, thick]
+          ($(breakmid)+( -0.4,-0.1)$) -- ($(breakmid)+( 0.4,-0.1)$);
+        \coordinate (breaktop) at ($(breakmid)+(0,0.3)$);
+        \draw[arrow, red, thick] (breaktop) -- (cloud);
+        \begin{pgfonlayer}{background}
+            \node[coordinate] (mal_top) at ([yshift=0.2cm]model2.north) {};
+            \node[coordinate] (mal_bot) at ([yshift=-2.3cm]model2.south) {};
+            \node[draw=red, fill=red!30, opacity=0.25, thick, rounded corners=4pt, fit=(mal_top)(mal_bot)(model2)] {};
+        \end{pgfonlayer}
+        \draw[arrow] (model3) -- coordinate[midway] (w3arrow) (cloud);
+
+        \node[above, xshift=-60pt, yshift=-35pt, font=\small] at (w1arrow) {$w_1$};
+        \node[above, xshift=10pt, yshift=-30pt, font=\small, text=red] at (breakmid) {$w_2$};
+        \node[above, xshift=60pt,  yshift=-35pt, font=\small] at (w3arrow) {$w_3$};
+
+        % --- ARROW: AGGREGATION TO GLOBAL MODEL -----------------------
+        \draw[arrow, red, thick] (cloud) -- coordinate[midway] (agg) (globalmodel);
+        \node[above=2pt of agg, font=\small, xshift=-3pt] 
+            {$[w_1', \textcolor{red}{w_2'}, \ldots w_n']$};
+
+        % --- ARROWS: DISTRIBUTE GLOBAL MODEL -------------------------
+        \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (a1) -- ++(0,-8) coordinate (a2) -- (a2 -| dev1.south) -- (dev1.south);
+        \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (b1) -- ++(0,-8) coordinate (b2) -- (b2 -| dev2.south) -- (dev2.south);
+        \draw[arrow] (globalmodel.west) -- ++(-1.1,0) coordinate (c1) -- ++(0,-8) coordinate (c2) -- (c2 -| dev3.south) -- (dev3.south);
+
+            \node[
+          font=\small,    % Bold, larger font (adjust as needed)
+          anchor=south,
+          align=center
+        ] at ([yshift=0.8cm]graybox.north) {Binary Classification};
+
+       % Define custom points for arrow start/end
+        \coordinate (arrowstart) at ([xshift=0.8cm, yshift=-1.2cm]tree0.east);
+        \coordinate (arrowend)   at ([xshift=-0.4cm, yshift=-0.2cm]graybox.west);
+        
+        % Draw the arrow
+        \draw[->, thick] (arrowstart) -- (arrowend);
+
+\node[
+  font=\bfseries\LARGE,
+  anchor=north,
+  align=center
+] at (10.5, 11) {Development of a ML-model to detect anomalies during FedLLM training};
+
+
+
+    \end{tikzpicture}
+  }
+\end{frame}
+
+
+
+\begin{frame}{Statistical Variable Extraction}
+  \footnotesize
+  \usetikzlibrary{
+    decorations.pathmorphing,
+    positioning,
+    fit,
+    shapes,
+    arrows.meta,
+    shapes.geometric
+  }
+
+  \resizebox{0.94\textwidth}{!}{%
+    \begin{tikzpicture}
+        % --- STYLES ---------------------------------------------------
+        \tikzset{
+            device/.style={draw, rectangle, rounded corners, minimum width=2cm, minimum height=1.2cm, fill=blue!10},
+            user/.style={circle, draw, minimum size=0.6cm, fill=black!20},
+            model/.style={circle, draw=black, fill=green!20, minimum size=1cm},
+            server/.style={cloud, draw, aspect=2, fill=gray!10, minimum width=0.9cm, minimum height=0.5cm},
+            arrow/.style={thick, ->, >=Stealth},
+            simpleNNColored/.pic={%
+                \node[fill=gray!10, draw=black, rectangle, minimum width=2.4cm, minimum height=1.8cm, rounded corners=6pt] (bg) at (0.8,-1.2) {};
+                \foreach \i [count=\j from 1] in {1,2,3}
+                  \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (in\i) at (0,-\j*0.6) {};
+                \foreach \i [count=\j from 1] in {1,2,3}
+                  \node[fill=green!10, draw=black!30, circle, minimum size=8pt, inner sep=2pt] (h\i) at (0.8,-\j*0.6) {};
+                \node[fill=green!30, draw=black!40, circle, minimum size=8pt, inner sep=2pt] (out1) at (1.6,-1.2) {};
+                \foreach \i in {1,2,3}{%
+                  \foreach \j in {1,2,3}{%
+                    \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (in\i) -- (h\j);
+                  }
+                  \draw[thick, shorten <=2pt, shorten >=2pt, color=#1] (h\i) -- (out1);
+                }
+            }
+        }
+
+        % Macro for little NN stacks
+        \newcommand{\SimpleNN}[3]{%
+          \begin{scope}[shift={(#1)}, yshift={#2}]
+            \foreach \i in {0,1,2}
+              \node[circle,draw,fill=cyan!30,minimum size=0.18cm,inner sep=0pt] (in\i) at (0,-\i*0.25) {};
+            \foreach \i in {0,1,2}
+              \node[circle,draw,fill=orange!30,minimum size=0.18cm,inner sep=0pt] (hid\i) at (0.3,-\i*0.25) {};
+            \foreach \i in {0,1}
+              \node[circle,draw,fill=green!30,minimum size=0.18cm,inner sep=0pt] (out\i) at (0.6,-0.125-\i*0.25) {};
+            \foreach \i in {0,1,2}
+              \foreach \j in {0,1,2}
+                \draw[gray,thin] (in\i) -- (hid\j);
+            \foreach \i in {0,1,2}
+              \foreach \j in {0,1}
+                \draw[gray,thin] (hid\i) -- (out\j);
+          \end{scope}%
+        }
+
+% Macro for little NN stacks with one random red circle per layer
+\newcommand{\SimpleNNred}[3]{%
+  % #1 = anchor coordinate, #2 = vertical offset, #3 = red-fill color
+  \begin{scope}[shift={(#1)}, yshift={#2}]
+    % pick random indices
+    \pgfmathrandominteger{\inrand}{0}{2}
+    \pgfmathrandominteger{\hidrand}{0}{2}
+    \pgfmathrandominteger{\outrand}{0}{1}
+
+    % Input layer (3 nodes)
+    \foreach \i in {0,1,2}{%
+      \ifnum\i=\inrand
+        \def\fillcol{#3}%
+      \else
+        \def\fillcol{cyan!30}%
+      \fi
+      \node[circle,draw,fill=\fillcol,minimum size=0.18cm,inner sep=0pt]
+           (in\i) at (0,-\i*0.25) {};
+    }
+
+    % Hidden layer (3 nodes)
+    \foreach \i in {0,1,2}{%
+      \ifnum\i=\hidrand
+        \def\fillcol{#3}%
+      \else
+        \def\fillcol{orange!30}%
+      \fi
+      \node[circle,draw,fill=\fillcol,minimum size=0.18cm,inner sep=0pt]
+           (hid\i) at (0.3,-\i*0.25) {};
+    }
+
+    % Output layer (2 nodes)
+    \foreach \i in {0,1}{%
+      \ifnum\i=\outrand
+        \def\fillcol{#3}%
+      \else
+        \def\fillcol{green!30}%
+      \fi
+      \node[circle,draw,fill=\fillcol,minimum size=0.18cm,inner sep=0pt]
+           (out\i) at (0.6,-0.125-\i*0.25) {};
+    }
+
+    % Connections
+    \foreach \i in {0,1,2}
+      \foreach \j in {0,1,2}
+        \draw[gray,thin] (in\i) -- (hid\j);
+    \foreach \i in {0,1,2}
+      \foreach \j in {0,1}
+        \draw[gray,thin] (hid\i) -- (out\j);
+  \end{scope}%
+}
+
+
+
+
+        % --- NODES: DEVICES -------------------------------------------
+        \node[device] (dev2) at (6,0)   {IoT Device};
+
+        % --- NODES: DATA CYLINDERS ------------------------------------
+
+        \node[cylinder, draw=black, fill=red!20, shape border rotate=90, aspect=0.25,
+      minimum height=0.6cm, minimum width=0.8cm, align=center] 
+      (data2) at ([yshift=0.5cm]dev2.north) {D$_t$};
+
+        % --- NODES: USERS --------------------------------------------
+        \node[user, below=0.5cm of dev2] (user2) {};
+        \foreach \u in {user2}{%
+            \draw[fill=black!20, draw=black, rounded corners=6pt]
+                ([xshift=-0.35cm]\u.south) rectangle ++(0.70cm,-0.80cm);
+        }
+        \node at (user2) {\scriptsize $C_t$};
+
+        % --- NODES: LOCAL MODELS -------------------------------------
+        \node (model2) at ([yshift=2.0cm]dev2.north) {
+            \begin{tikzpicture}[scale=0.4]
+                \pic{simpleNNColored={red!60}};
+                \node[anchor=north east, font=\scriptsize, xshift=-3pt, yshift=13pt, text=red] at (bg.south east) {$M_t$};
+            \end{tikzpicture}
+        };
+
+        % --- NODES: SERVER & GLOBAL MODEL ----------------------------
+              \node[server, font=\Large\bfseries, align=center]
+                (cloud) at (6,7) {Aggregation\\Server};
+
+
+% Manual anchor point for the stack
+\coordinate (stackanchor) at ([xshift=3.0cm, yshift=-2.0cm]cloud.east);
+
+% Stack of data packages (gray boxes) to the right of the cloud, offset in x and y
+\foreach \i in {0,...,3} {
+  \node[
+    draw=black, fill=gray!10, rounded corners=2pt,
+    minimum width=3cm, minimum height=1.8cm
+  ] (stackdoc\i) at ([xshift={0.18*\i cm}, yshift={-0.28*\i cm}]stackanchor) {};
+}
+
+% Text label inside the topmost tile
+\node[
+  text width=3.0cm,
+  align=center,
+  font=\small,
+  text=black,
+  xshift=0.7cm,
+  yshift=-0.8cm,
+  anchor=center,
+  inner sep=2pt,
+] at (stackdoc0.center) {layer-wise \\ weights \( W_\ell \)};
+
+% Text above the stack tiles
+\node[
+  text width=5cm,
+  align=center,
+  font=\small,
+  anchor=south,
+  yshift=0.1cm
+] at (stackdoc0.north) {Feature extraction from each learning layer of the model.};
+
+% 100% vertical, mirrored, large curly bracket to the left of the stack
+%\draw[thick,decorate,decoration={brace, amplitude=16pt}]
+%  ([xshift=-2.5cm]stackdoc3.south) -- ([xshift=-2.0cm]stackdoc0.north);
+
+  \draw[->, thick]
+  ([yshift=0.5cm, xshift=0.5cm]model2.north) to[bend left=25] ([xshift=-0.4cm, yshift=-0.3cm]stackdoc0.west);
+
+
+
+
+
+% Decision tree (3 levels) to the right of the stack
+\begin{scope}
+  % Set anchor for the tree (to the right of stackdoc1)
+  \coordinate (treeanchor) at ([xshift=11.0cm, yshift=2.6cm]stackdoc1.east);
+
+  % Level 0 (root)
+  \node[draw, circle, minimum size=0.5cm, thick, fill=green!20] (tree0) at (treeanchor) {};
+
+  % Level 1
+  \node[draw, circle, minimum size=0.45cm, thick, fill=blue!10] (tree1a) at ([yshift=-0.9cm, xshift=-0.7cm]tree0) {};
+  \node[draw, circle, minimum size=0.45cm, thick, fill=blue!10] (tree1b) at ([yshift=-0.9cm, xshift=0.7cm]tree0) {};
+  \draw[thick] (tree0) -- (tree1a);
+  \draw[thick] (tree0) -- (tree1b);
+
+  % Level 2
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2a) at ([yshift=-0.9cm, xshift=-0.4cm]tree1a) {};
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2b) at ([yshift=-0.9cm, xshift=0.4cm]tree1a) {};
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2c) at ([yshift=-0.9cm, xshift=-0.4cm]tree1b) {};
+  \node[draw, circle, minimum size=0.4cm, thick, fill=orange!10] (tree2d) at ([yshift=-0.9cm, xshift=0.4cm]tree1b) {};
+  \draw[thick] (tree1a) -- (tree2a);
+  \draw[thick] (tree1a) -- (tree2b);
+  \draw[thick] (tree1b) -- (tree2c);
+  \draw[thick] (tree1b) -- (tree2d);
+\end{scope}
+
+% Define custom arrow start and end for full manipulation
+\coordinate (arrowstart) at ([xshift=0.5cm, yshift=-0.5cm]stackdoc1.east);
+\coordinate (arrowend)   at ([xshift=-0.9cm, yshift=-1.2cm]tree0.west); % Adjust xshift/yshift as desired
+
+% Draw a thick horizontal arrow
+%\draw[->, thick] 
+%  (arrowstart) to[out=0, in=180] (arrowend);
+
+% Text above the decision tree
+\node[
+  text width=4.5cm,
+  align=center,
+  font=\small,
+  anchor=south,
+  yshift=0.1cm
+] at (tree0.north) {Machine Learning Model};
+
+% Compute midpoint between tree2a and tree2d for centering the box
+\path (tree2a) -- (tree2d) coordinate[pos=0.5] (treebottomcenter);
+
+% Draw a large box centered underneath the decision tree
+\node[
+  draw,
+  thick,
+  rounded corners=4pt,
+  minimum width=5.4cm,
+  minimum height=3.5cm,
+  anchor=north,
+  fill=gray!5
+] (underbox) at ([yshift=-0.9cm, xshift=1.4cm]treebottomcenter) {};
+
+% 1. Calculate the left and right bottom corners of the box
+\path (stackdoc1.south west) ++(-0.5, -1.6cm) coordinate (braceleft);
+\path (stackdoc1.south east) ++(0.5, -1.6cm) coordinate (braceright);
+
+% 2. Draw a curly bracket under the box
+\draw[decorate, thick, decoration={brace, mirror,amplitude=10pt}]
+  (braceright) -- (braceleft);
+
+  % Define the center point below the bracket for the first box
+\coordinate (layercenter) at ($ (stackdoc1.south) + (0,-2.5cm) $);
+
+% Layer box style: wider, less tall, light gray, regular font
+\tikzset{layerbox/.style={
+    draw,
+    fill=gray!10,
+    minimum width=4.5cm,
+    minimum height=0.45cm,
+    font=\Small,
+    rounded corners=2pt,
+    anchor=center
+}}
+
+% Draw the boxes, with less spacing (yshift)
+\node[layerbox] (layer1) at (layercenter) {Layer 1};
+\node[layerbox] (layer2) at ([yshift=-0.80cm]layer1) {Layer 2};
+\node[layerbox] (layer3) at ([yshift=-0.80cm]layer2) {Layer 3};
+\node[layerbox] (layer4) at ([yshift=-1.9cm]layer2) {Layer ($l{-}1$)};
+\node[layerbox] (layer5) at ([yshift=-0.80cm]layer4) {Layer ($l$)};
+
+% Arrows between boxes
+\draw[->, thick] (layer1.south) -- (layer2.north);
+\draw[->, thick] (layer2.south) -- (layer3.north);
+
+% Dotted ellipsis
+\node[font=\Large] at ([yshift=-0.38cm]layer3) {$\vdots$};
+
+%\draw[->, thick] (layer4.north) -- ([yshift=0.07cm]layer4.north);
+\draw[->, thick] (layer4.south) -- (layer5.north);
+
+
+
+% ─────────────── Replaced vector (was matrix), now in gray box ───────────────
+\node[
+  anchor=west,
+  font=\small,
+  inner sep=8pt,
+  text depth=0pt,
+  draw=black,
+  fill=gray!10,
+  rounded corners,
+  name=weightmatrix
+] at ([xshift=3.0cm, yshift=-0.27cm]stackdoc1.east) {%
+  \(\displaystyle
+    W_\ell = [w_{\ell,1},\ w_{\ell,2},\ \dots,\ w_{\ell,N_\ell}]
+  \)};
+  
+% ─────────────────────────────────────────────────────────
+\draw[->, thick]
+  (layer1.east) to[out=0, in=180, looseness=1.0] (weightmatrix.west);
+
+% Label above the vector
+\node[font=\small, anchor=south] 
+  at (weightmatrix.north) {weights array: \( W_\ell \)};
+
+
+
+
+
+
+
+
+
+% Curly bracket under the matrix
+\draw[decorate,decoration={brace,amplitude=10pt},thick]
+  ([xshift=-0.6cm,yshift=-1.0cm]weightmatrix.south west) -- 
+  ([xshift=0.6cm,yshift=-1.0cm]weightmatrix.south east) 
+
+
+
+
+% … after your matrix and arrow …
+
+% 1) New table, directly below the matrix:
+\node[
+  draw,
+  rounded corners=3pt,
+  fill=white,
+  inner sep=6pt,
+  font=\small,
+  anchor=north,
+  text width=5.6cm
+] (alphatable) at ([yshift=-2.7cm, xshift=0.0cm]weightmatrix.south) {%
+  \begin{tabular}{l | l}
+    Feature   & Variable \\
+    \hline
+    Number of outliers & $n_{\mathrm{outliers},l}$ \\
+    Minimum value      & $\min_l$ \\
+    Maximum value      & $\max_l$ \\
+    Mean               & $\overline{w}_l$ \\
+    Median             & $\mathrm{median}_l$ \\
+    Std.\ dev.\        & $\sigma_l$ \\
+    1st quartile       & $Q_{1,l}$ \\
+    3rd quartile       & $Q_{3,l}$
+  \end{tabular}
+};
+
+\draw[->, thick]
+  ([xshift=0.0cm,yshift=0.0cm]alphatable.east) 
+  to[out=15, in=200, looseness=0.9] 
+  ([xshift=-0.8cm,yshift=-1.0cm]tree0.west);
+
+
+
+
+% 2) Explanatory text, sitting just above that box:
+\node[
+  anchor=south,
+  font=\small,
+  align=left,
+  text width=5.8cm
+] at ([yshift=2pt]alphatable.north) {%
+  Transform weight information $W_\ell $ into feature values $\alpha$ that are
+  easy for machine learning [ML] to use.
+};
+
+
+% Define width to match the previous table
+\def\tablewidth{5cm}
+
+% Place the ML models table above the previous tables and text, shifted up
+\node[
+    draw,
+    rounded corners=3pt,
+    fill=white,
+    inner sep=6pt,
+    font=\small,
+    anchor=south west,
+    text width=\tablewidth
+] (mltable) at ([yshift=-4.0cm, xshift=-2.8cm]underbox.south) {%
+    \begin{tabular}{l | l}
+        Type   & Model \\
+        \hline
+        Decision   & Rand. Forest \\
+         tree-based  & Grad. Boost. \\
+          methods     & XGBoost \\
+        \hline
+        Linear model   & Logis. Regres. \\
+        \hline
+        Kernel method   & SVM 
+    \end{tabular}
+    };
+% Add a label above the table
+\node[
+    anchor=south west,
+    font=\small,
+    text width=\tablewidth,
+    align=left
+] at ([yshift=0.1cm]mltable.north west) {%
+    Machine Learning Models used:
+};
+
+
+
+
+
+
+
+
+
+
+% 1. Define the anchor for the stack of NNs (adjust shifts for fine tuning)
+\coordinate (nnstackanchor) at ([xshift=1.0cm, yshift=2.4cm]underbox.south west);
+
+% 2. Draw the stack of NNs with full position control
+\foreach \n [evaluate=\n as \y using {-(\n-1)*0.65cm}] in {1,2,3} {
+  \SimpleNN{nnstackanchor}{\y}{green!40}
+}
+
+% 1. Define the anchor for the stack of NNs at the bottom right of the box
+\coordinate (nnstackanchorr) at ([xshift=-1.4cm, yshift=2.4cm]underbox.south east);
+
+% At the bottom right of the box: one red NN (poisoned)
+\foreach \n [evaluate=\n as \y using {-(\n-1)*0.65cm}] in {1,2,3} {
+  \ifnum\n=2
+    \SimpleNNred{nnstackanchorr}{\y}{red!50}
+  \else
+    \SimpleNN{nnstackanchorr}{\y}{green!40}
+  \fi
+}
+
+% Example: set the base coordinate for the plus sign in the center of the box
+\coordinate (pluscenter) at ([xshift=0cm, yshift=1.5cm]underbox.south);
+% Draw a large plus sign at the custom coordinate
+\node[font=\bfseries\LARGE, text=gray!70] at (pluscenter) {+};
+
+% Left stack: label above "normal" NNs
+\node[
+  font=\small, text=black, align=center,
+  anchor=south,
+  yshift=0.2cm,
+  xshift=0.3cm,
+  text width=2.0cm
+] at (nnstackanchor) {normal weight value};
+
+% Right stack: label above "abnormal" NNs
+\node[
+  font=\small, text=black, align=center,
+  anchor=south,
+  yshift=0.2cm,
+  xshift=0.1cm, 
+  text width=2.1cm
+] at (nnstackanchorr) {abnormal weight value};
+
+% Define coordinate to the right of the decision tree root (tree0)
+\coordinate (grayboxanchor) at ([xshift=2.5cm, yshift=-1.0cm]tree0.east);
+
+% Draw a light gray filled box at this anchor
+\node[
+  draw,
+  fill=gray!10,
+  minimum width=1.0cm,
+  minimum height=2cm,
+  anchor=west,
+  rounded corners=4pt
+] (graybox) at (grayboxanchor) {};
+
+% Fully manual control for the green hollow circle's position
+\coordinate (greencircleanchor) at ([xshift=0.0cm, yshift=-0.5cm]graybox.north);
+\node[
+  draw=green!30!black!40!white,
+  line width=5pt,
+  fill=none,
+  circle, 
+  minimum size=0.7cm,
+  anchor=center
+] (greencircle) at (greencircleanchor) {};
+
+% 1. Define anchor for the cross; adjust xshift/yshift for full control
+\coordinate (redcrossanchor) at ([xshift=0.0cm, yshift=0.5cm]graybox.south);
+
+% 2. Draw a 45-degree cross (wrong symbol) at that anchor
+\begin{scope}
+  % You can change crosssize for length of arms, and crosswidth for thickness
+  \def\crosssize{0.4cm}
+  \def\crosswidth{6pt}
+  % First arm: 45-degree angle
+  \draw[line width=\crosswidth, red!40!black!50!white]
+    ([shift={(-\crosssize,-\crosssize)}]redcrossanchor) -- 
+    ([shift={(\crosssize,\crosssize)}]redcrossanchor);
+  % Second arm: 135-degree angle
+  \draw[line width=\crosswidth, red!40!black!50!white]
+    ([shift={(-\crosssize,\crosssize)}]redcrossanchor) -- 
+    ([shift={(\crosssize,-\crosssize)}]redcrossanchor);
+\end{scope}
+
+
+        
+
+        % --- ARROWS: UPLOAD LOCAL MODELS ------------------------------
+        \path (model2) -- coordinate[pos=0.5] (breakmid) (cloud);
+        \coordinate (breakbot) at ($(breakmid)+(0,-0.3)$);
+        \draw[arrow, red, thick] (model2) -- (breakbot);
+        \draw[decorate, decoration={snake, segment length=15pt, amplitude=1.2pt}, red, thick]
+          ($(breakmid)+( -0.4, 0.1)$) -- ($(breakmid)+( 0.4, 0.1)$);
+        \draw[decorate, decoration={snake, segment length=15pt, amplitude=1.2pt}, red, thick]
+          ($(breakmid)+( -0.4,-0.1)$) -- ($(breakmid)+( 0.4,-0.1)$);
+        \coordinate (breaktop) at ($(breakmid)+(0,0.3)$);
+        \draw[arrow, red, thick] (breaktop) -- (cloud);
+        \begin{pgfonlayer}{background}
+            \node[coordinate] (mal_top) at ([yshift=0.2cm]model2.north) {};
+            \node[coordinate] (mal_bot) at ([yshift=-2.3cm]model2.south) {};
+            \node[draw=red, fill=red!30, opacity=0.25, thick, rounded corners=4pt, fit=(mal_top)(mal_bot)(model2)] {};
+        \end{pgfonlayer}
+
+        \node[above, xshift=10pt, yshift=-30pt, font=\small, text=red] at (breakmid) {$w_t$};
+
+
+            \node[
+          font=\small,    % Bold, larger font (adjust as needed)
+          anchor=south,
+          align=center
+        ] at ([yshift=0.36cm, xshift=0.3cm]graybox.north) {Binary Classification};
+
+       % Define custom points for arrow start/end
+        \coordinate (arrowstart) at ([xshift=0.8cm, yshift=-1.2cm]tree0.east);
+        \coordinate (arrowend)   at ([xshift=-0.4cm, yshift=-0.2cm]graybox.west);
+        
+        % Draw the arrow
+        \draw[->, thick] (arrowstart) -- (arrowend);
+
+
+
+
+    \end{tikzpicture}
+  }
+\end{frame}
+
+
+
+
+%------------------------------------------------
+\begin{frame}{Evaluation Environment}
+  \scriptsize
+
+  \begin{table}[htbp]
+    \centering
+    \caption{Prepared training dataset (Train:Test = 4:1)}
+    \begin{tabular}{
+      |>{\columncolor{orange!40}}c
+      |>{\columncolor{brown!30!yellow!30}}c
+      |>{\columncolor{cyan!20!white!80}}c
+      |c|
+      }
+      \hline
+      Layer Number & Only Weight Values & Feature Vector $\alpha$ & Normal/Abnormal \\
+      \hline
+      \cellcolor{gray!20} & \cellcolor{gray!20} & \cellcolor{gray!20}
+        & \cellcolor{green!40!yellow!60}Normal \\
+      \hline
+      \cellcolor{gray!20} & \cellcolor{gray!20} & \cellcolor{gray!20}
+        & \cellcolor{red!50!orange!30}Abnormal \\
+      \hline
+    \end{tabular}
+  \end{table}
+
+  \vspace{4pt}
+
+ \begin{center}
+    \begin{tikzpicture}[font=\scriptsize]
+      \tikzset{
+        box/.style={
+          draw=black!80, fill=gray!10,
+          rounded corners,
+          inner sep=0pt,                % we’ll handle padding inside the parbox
+          anchor=north west,
+          minimum width=2.8cm,
+          minimum height=2.0cm
+        }
+      }
+
+      % Box 1: “LLM”
+      \node[box] (box1) at (0,0) {%
+        \parbox[t][2.5cm][t]{2.7cm}{%
+          \vspace*{1mm}%  <-- shift this entire block *down* by 1 mm
+          \textbf{LLM}\par
+          \vspace*{1mm}% optional gap before the list
+          \begin{itemize}[nosep,leftmargin=*]
+            \item DistilBERT
+            \item 66\,million params
+            \item 6 Transformer layers
+          \end{itemize}
+        }%
+      };
+
+      % Box 2: “Dataset”
+      \node[box] (box2) at ([xshift=3.4cm]box1.north west) {%
+        \parbox[t][2.5cm][t]{2.7cm}{%
+          \vspace*{1.0mm}%  <-- shift this block *down* by 0.5 mm
+          \textbf{Dataset}\par
+          \vspace*{1mm}
+          \begin{itemize}[nosep,leftmargin=*]
+            \item IMDB
+            \item Movie reviews
+            \item 50\,000 samples
+          \end{itemize}
+        }%
+      };
+
+      % Box 3: “Attack Type”
+      \node[box] (box3) at ([xshift=3.4cm]box2.north west) {%
+        \parbox[t][2.5cm][t]{2.7cm}{%
+          \vspace*{1.0mm}%  <-- shift this block *up* by 0.5 mm
+          \textbf{Attack Type}\par
+          \vspace*{1mm}
+          \begin{itemize}[nosep,leftmargin=*]
+            \item Label flipping
+          \end{itemize}
+        \vspace*{1.0mm}%  <-- shift this block *up* by 0.5 mm
+          \textbf{Poisoning Rate}\par
+          \vspace*{1mm}
+          \begin{itemize}[nosep,leftmargin=*]
+            \item $10\%$
+          \end{itemize}
+        }%
+      };
+
+      % Box 4: “FL-Algorithm”
+      \node[box] (box4) at ([xshift=3.4cm]box3.north west) {%
+        \parbox[t][2.5cm][t]{2.7cm}{%
+          \vspace*{1.0mm}%  <-- no shift here
+          \textbf{FL-Algorithm}\par
+          \vspace*{1mm}
+          \begin{itemize}[nosep,leftmargin=*]
+            \item FedAvg
+            \item 10 rounds
+            \item 10 clients
+          \end{itemize}
+        }%
+      };
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+%-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{New Experimental Environment}
+\centering
+
+\begin{tikzpicture}[
+  node distance=1cm,
+  box/.style={
+    draw,
+    rounded corners,
+    fill=green!10,
+    text width=5.3cm,
+    minimum height=4cm,
+    align=left,
+    inner sep=5pt,
+    font=\small
+  }
+]
+
+% Left box: previous setup (example: DistilBERT)
+\node[box] (old) {
+  \textbf{DistilBERT}\\[0.1em]
+  \begin{itemize}
+    \item LLM: DistilBERT
+    \item Parameters: $\sim 66$M
+    \item Layers: 6 Transformer encoder layers
+    \item Lightweight FL baseline
+  \end{itemize}
+};
+
+% Right box: new setup (example: Qwen2.5-7B)
+\node[box, right=of old] (new) {
+  \textbf{Qwen2.5-7B}\\[0.1em]
+  \begin{itemize}
+    \item LLM: Qwen 2.5 7B (LLM)
+    \item Parameters: $\sim 7$B
+    \item Layers: 28 Transformer blocks
+    \item Modern LLM for FL experiments
+  \end{itemize}
+};
+
+\end{tikzpicture}
+\end{frame}
+
+
+
+\begin{frame}{Results}
+  \begin{columns}[t] % top-align columns
+
+    % Left column: Accuracy Comparison
+    \column{0.50\textwidth}
+    \begin{minipage}[t]{\linewidth}
+      \centering
+      \textbf{Accuracy Comparison} \\[0.5ex]
+      \includegraphics[width=\linewidth]{accuracy_comparison_compact2_abbrev.pdf}
+      \vspace{1.0ex}
+      \begin{itemize}
+        \item Proposed method outperforms baseline
+        \item Baseline: raw weight values
+        \item Proposal: simple statistical variables
+        \item Accuracy above 90\%
+      \end{itemize}
+    \end{minipage}
+
+    % Right column: Feature Importance
+    \column{0.50\textwidth}
+    \begin{minipage}[t]{\linewidth}
+      \centering
+      \textbf{Feature Importance} \\[0.5ex]
+      \includegraphics[width=\linewidth]{feature_importance_xfont_13pt.pdf}
+      \vspace{-0.8ex}
+      \begin{itemize}
+        \item Top 20 features selected
+        \item Layer-wise pattern visible
+        \item Layer closer to final output = 
+        \item More important statistical values
+      \end{itemize}
+    \end{minipage}
+
+  \end{columns}
+\end{frame}
+
+
+
+
+%-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+%------------------------------------------------
+
+
+\subsection{Summary and Conclusion}
+
+%------------------------------------------------
+
+
+\begin{frame}{Summary and Conclusion}
+\centering
+
+% Main summary line
+\begin{minipage}{0.95\textwidth}
+\small
+Proposal of an anomaly detection method for FedLLM\textsuperscript{1} that leverages multiple statistical features in combination with Machine Learning. \cite{akai2025fedllm}
+\end{minipage}
+
+\vspace{1.2em}
+
+\begin{tikzpicture}[
+  summaryblock/.style={
+    rectangle, draw=black, fill=gray!10,
+    text width=0.95\textwidth, rounded corners,
+    align=left, inner sep=0.5em, drop shadow
+  }
+]
+
+% Block 1: Generalization
+\node[summaryblock] (gen) at (0,-1.0) {
+  \textbf{Generalization}\par
+  Verification methods to enhance the generalization of the proposed method.
+};
+
+% Block 2: Application
+\node[summaryblock, below=0.2cm of gen] (app) {
+  \textbf{Application}\par
+  Trial with non-IID\textsuperscript{2} environments and various attacks.
+};
+
+% Block 3: Utilization
+\node[summaryblock, below=0.2cm of app] (util) {
+  \textbf{Utilization}\par
+  Usage of other features such as attention maps and intermediate representations.
+};
+
+\end{tikzpicture}
+
+
+    \vfill
+    \scriptsize
+    \begin{flushleft}
+      \textsuperscript{1} Federated Large Language Model\\
+      \textsuperscript{2} non-independent and identically distributed  
+      (e.g., in a news-classification setup, Client A’s local data contains only sports articles,  
+      while Client B’s contains only politics articles)
+    \end{flushleft}
+\end{frame}
+
+
+%------------------------------------------------
+
+\section{Continuation of Research}
+
+\begin{frame}{Contents}
+  % make “covered” entries semi-transparent
+  \setbeamercovered{transparent}
+
+  % show only the current section fully, shade all others
+  \tableofcontents[
+    currentsection,
+    sectionstyle=show/shaded,
+    subsectionstyle=hide
+  ]
+\end{frame}
+
+%------------------------------------------------
+%------------------------------------------------
+
+\subsection{Current Progress}
+
+%------------------------------------------------
+%------------------------------------------------
+
+\begin{frame}[t]{Current Progress and Further Steps}
+  \centering
+  \vspace{1.5em}
+  \scalebox{0.93}{%
+  \begin{tikzpicture}[
+      node distance=1.55cm and 2.5cm,
+      progressblock/.style={
+        rectangle,
+        draw=black,
+        fill=gray!20,
+        rounded corners,
+        text width=0.24\textwidth,
+        align=center,
+        inner sep=0.7em,
+        drop shadow
+      },
+      progressblock2/.style={
+        rectangle,
+        draw=black,
+        fill=green!10,
+        rounded corners,
+        text width=0.28\textwidth,
+        align=center,
+        inner sep=0.7em,
+        drop shadow
+      },
+      progressblock3/.style={
+        rectangle,
+        draw=black,
+        fill=blue!10,
+        rounded corners,
+        text width=0.28\textwidth,
+        align=center,
+        inner sep=0.7em,
+        drop shadow
+      },
+      arrow/.style={->, thick}
+    ]
+
+    % Left column nodes with reduced vertical spacing
+    \node[progressblock]                               (lit)   {Literature Review};
+    \node[progressblock, below=0.31cm of lit]           (code)  {Existing Code Review};
+    \node[progressblock, below=0.31cm of code]          (val)   {Result Validation};
+    \node[progressblock, below=0.31cm of val]           (res)   {Code Restructuring};
+    \node[progressblock, below=0.31cm of res]           (paper) {Paper Submission};
+
+    % Arrows on the left (now shorter)
+    \draw[arrow] (lit.south)  -- (code.north);
+    \draw[arrow] (code.south) -- (val.north);
+    \draw[arrow] (val.south)  -- (res.north);
+    \draw[arrow] (res.south)  -- (paper.north);
+
+    % Dashed vertical separator line
+    \draw[dashed, thick]
+      ([xshift=1em]lit.north east) --
+      ([xshift=1em]paper.south east);
+
+    % Central column (green blocks)
+    \begin{scope}[node distance=1.55cm]
+      \node[progressblock2, right=2em of lit] (stepFR) {Feature Reduction};
+      \node[progressblock2, below=of stepFR]  (step2)  {Different Dataset Trial};
+      \node[progressblock2, below=of step2]   (step3)  {Different LLM Trial};
+    \end{scope}
+
+    % Arrows on the central column
+    \draw[arrow] (stepFR.south) -- (step2.north);
+    \draw[arrow] (step2.south)  -- (step3.north);
+
+    % Dashed vertical separator line
+    \draw[dashed, thick]
+      ([xshift=1em]stepFR.north east) --
+      ([xshift=1em]step3.south east);
+
+    % Right column (blue blocks)
+    \begin{scope}[node distance=0.2cm]
+      \node[progressblock3, right=2em of stepFR] (step4) {Multiclassification};
+      \node[progressblock3, below=of step4]      (step5) {Further Attack Types};
+      \node[progressblock3, below=of step5]      (step6) {Non-IID Data};
+      \node[progressblock3, below=of step6]      (step7) {Attention Maps};
+      \node[progressblock3, below=of step7]      (step8) {Intermediate \\ Representations};
+    \end{scope}
+
+    % Section labels
+    \node[font=\small\color{gray!50}] at ([yshift=1.0em]lit.north)   {\textbf{Completed}};
+    \node[font=\small\color{gray!50}] at ([yshift=1.0em]stepFR.north) {\textbf{Next}};
+    \node[font=\small\color{gray!50}] at ([yshift=1.0em]step4.north) {\textbf{Consideration}};
+
+  \end{tikzpicture}
+  }
+\end{frame}
+
+
+
+%-----------------------------------------------------------------------------------------------------
+%-----------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+%------------------------------------------------
+%------------------------------------------------
+
+%\begin{frame}{Non-IID Environments}
+
+%\end{frame}
+
+%------------------------------------------------
+%------------------------------------------------
+%\begin{frame}{FedAvg vs. FedProx}
+
+%\end{frame}
+
+
+%------------------------------------------------
+
+%\begin{frame}{Attention Maps and Intermediate Representations}
+  %\begin{itemize}
+   % \item Modularize code into reusable scripts for efficient experimentation
+    %\item Expand to additional attack types
+    %\item Start with a preliminary attack to assess model robustness
+    %\item Evaluate alternative aggregation algorithms (e.g., FedAvg, FedProx)
+    %\item Test performance on non-IID data distributions
+    %\item Incorporate financial and medical domain datasets for FedLearn
+   % \item Validate results using a different LLM
+  %\end{itemize}
+%\end{frame}
+
+
+
+%\input{part2}
+
+
+
+
+\begin{frame}{Restructured Code-Base}
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[
+  every node/.style={draw, rounded corners, minimum height=1cm, minimum width=2.5cm,
+                     font=\ttfamily, align=center},
+  every path/.style={-Latex}
+]
+
+  % Main graph node (gray fill)
+  \node[fill=gray!10] at (0, 0) (config) {config.py};
+
+  % Settings box above config.py (no fill)
+  \node[
+    minimum height=2.5cm,
+    minimum width=2.5cm,
+    align=left,
+    above=2.5cm of config,
+    fill=none,
+    rounded corners=0pt
+  ] (settings)
+    {global settings\\
+     num. of clients\\
+     training rounds\\
+     attack type};
+
+  % Parameters box to the right of 'settings' (no fill)
+  \node[
+    minimum height=2.5cm,
+    minimum width=2.5cm,
+    align=left,
+    right=1.0cm of settings,
+    fill=none,
+    rounded corners=0pt
+  ] (parameters)
+    {mode\\
+     num. of runs\\
+     metrics};
+
+  % Extras box to the right of 'parameters' (no fill)
+  \node[
+    minimum height=2.5cm,
+    minimum width=2.5cm,
+    align=left,
+    right=1.0cm of parameters,
+    fill=none,
+    rounded corners=0pt
+  ] (extras)
+    {fed-learn\\
+     normal data $\&$\\
+     data with attack
+     };
+
+  % Core nodes (all gray)
+  \node[fill=gray!10, right=1.0cm of config, below=1.8cm]         (run)     {run.sh};
+  \node[fill=gray!10, above right=1.0cm and 1.0cm of run]         (rand)    {rand.py};
+  \node[fill=gray!10, below right=1.0cm and 1.0cm of run]         (norm)    {norm.py};
+  \node[fill=gray!10, right=1.0cm of rand]                        (datarand){data-rand.csv};
+  \node[fill=gray!10, right=1.0cm of norm]                        (datanorm){data-norm.csv};
+  \node[fill=gray!10, below right=1.0cm and 1cm of datarand]      (combine) {combine.py};
+  \node[fill=gray!10, right=1.0cm of combine]                     (dataset) {dataset.csv};
+  \node[fill=gray!10, right=1.0cm of dataset]                     (model)   {fivemodel.py};
+
+  % Output Settings box above fivemodel.py (no fill)
+  \node[
+    minimum height=2.5cm,
+    minimum width=2.5cm,
+    align=left,
+    rounded corners=0pt,
+    anchor=north,
+    fill=none
+  ] (output) at (model |- settings.north)
+    {ml-training\\
+     metrics\\
+     output files
+     };
+
+  % ——— Dashed connectors with no arrows ———
+  \draw[dashed,-] (settings)          -- (config);
+  \draw[dashed,-] (parameters.south) -- (run.north);
+  \draw[dashed,-] (extras.south)     -- (rand.north);
+  \draw[dashed,-] (extras.south)     -- (norm.north);
+  \draw[dashed,-] (output.south)     -- (model.north);
+
+  % ——— Solid edges (retain arrows) ———
+  \draw (config)   -- (run);
+  \draw (run)      -- (rand);
+  \draw (run)      -- (norm);
+  \draw (rand)     -- (datarand);
+  \draw (norm)     -- (datanorm);
+  \draw (datarand) -- (combine);
+  \draw (datanorm) -- (combine);
+  \draw (combine)  -- (dataset);
+  \draw (dataset)  -- (model);
+
+\end{tikzpicture}%
+}
+\end{frame}
+
+
+
+\begin{frame}{Experiments}
+  \begin{center}
+    \begin{tikzpicture}
+      % First gray box (left)
+      \node[
+        draw,
+        fill=gray!10,
+        minimum width=0.45\textwidth,
+        minimum height=0.8cm,
+        align=center
+      ] (box1) {Reduction of epochs};
+
+      % Second gray box (right), 5% textwidth to the right of box1
+      \node[
+        draw,
+        fill=gray!10,
+        minimum width=0.45\textwidth,
+        minimum height=0.8cm,
+        align=center,
+        right=0.05\textwidth of box1
+      ] (box2) {Adjustment of learning rate};
+    \end{tikzpicture}
+  \end{center}
+
+  \begin{center}
+    \includegraphics[width=0.7\textwidth]{loss_plot.pdf}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Learning Rate Scheduler}
+  \begin{columns}
+
+    % Left column: square plot
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+            width=\linewidth,
+            height=\linewidth,  % Makes it square
+            xlabel={Round},
+            ylabel={Validation Loss},
+            xmin=1, xmax=10,
+            ymin=0.21, ymax=0.8,
+            xtick={1,2,...,10},
+            ytick={0.2,0.3,0.4,0.5,0.6,0.7,0.8},
+            legend style={
+  at={(0.7,1.05)},
+  anchor=south,
+  legend columns=-1,
+  draw=none,
+  fill=none,
+  font=\scriptsize,
+  /tikz/every even column/.append style={column sep=0.5em}
+},
+            grid=both,
+            grid style={line width=.1pt, draw=gray!20},
+            major grid style={line width=.2pt,draw=gray!50},
+            title style={font=\small},
+            label style={font=\small},
+            tick label style={font=\scriptsize},
+        ]
+
+        % Blue line — scheduler (5–20 clients)
+        \addplot[
+            color=blue,
+            mark=*,
+            thick
+        ] coordinates {
+            (1, 0.272314) (2, 0.240835) (3, 0.227551)
+            (4, 0.220679) (5, 0.219430) (6, 0.220172)
+            (7, 0.219375) (8, 0.217672) (9, 0.216288)
+            (10, 0.223084)
+        };
+        \addlegendentry{Scheduler}
+
+        % Red line — no scheduler
+        \addplot[
+            color=red,
+            mark=square*,
+            thick
+        ] coordinates {
+            (1, 0.290697) (2, 0.282473) (3, 0.277710)
+            (4, 0.305577) (5, 0.318973) (6, 0.340268)
+            (7, 0.368216) (8, 0.380373) (9, 0.418027)
+            (10, 0.435645)
+        };
+        \addlegendentry{No Scheduler}
+
+        % Green line — scheduler (20 clients)
+        \addplot[
+            color=green!60!black,
+            mark=triangle*,
+            thick
+        ] coordinates {
+            (1, 0.610328) (2, 0.359294) (3, 0.291073)
+            (4, 0.274082) (5, 0.268236) (6, 0.254819)
+            (7, 0.248664) (8, 0.243487) (9, 0.238919)
+            (10, 0.235280)
+        };
+        \addlegendentry{Scheduler (20 Clients)}
+
+        % Orange line — High LR
+        \addplot[
+            color=orange,
+            mark=diamond*,
+            thick
+        ] coordinates {
+            (1, 0.691858) (2, 0.696944) (3, 0.653084)
+            (4, 0.573216) (5, 0.745950) (6, 0.673875)
+            (7, 0.701292) (8, 0.699363) (9, 0.748420)
+            (10, 0.694152)
+        };
+        \addlegendentry{High LR}
+
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+
+    % Right column: explanation + notation
+    \begin{column}{0.5\textwidth}
+      \small
+
+      \fbox{%
+        \begin{tabular}{@{}ll@{}}
+          Scheduler: & Warmup and Decay \\
+          Learning Rate: & $1 \times 10^{-5} - 1 \times 10^{-3}$ \\
+          Clients: & 5--20 \\
+        \end{tabular}
+      }
+
+      \vspace{1em}
+
+      Linear Warmup and Decay Scheduler ensures stable convergence.\\
+      No scheduler leads to rising loss and divergence.\\
+      High LR causes instability and overfitting.\\
+      20 clients improves generalization stability.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Learning Rate Scheduler}
+  \begin{columns}
+
+    % Left column: square plot
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+            width=\linewidth,
+            height=\linewidth,  % Makes it square
+            xlabel={Round},
+            ylabel={Validation Loss},
+            xmin=1, xmax=10,
+            ymin=0.21, ymax=0.65,
+            xtick={1,2,...,10},
+            ytick={0.2,0.3,0.4,0.5,0.6,0.7,0.8},
+            legend style={
+              at={(0.7,1.05)},
+              anchor=south,
+              legend columns=-1,
+              draw=none,
+              fill=none,
+              font=\scriptsize,
+              /tikz/every even column/.append style={column sep=0.5em}
+            },
+            grid=both,
+            grid style={line width=.1pt, draw=gray!20},
+            major grid style={line width=.2pt,draw=gray!50},
+            title style={font=\small},
+            label style={font=\small},
+            tick label style={font=\scriptsize},
+        ]
+
+        % Blue line — scheduler (5–20 clients)
+        \addplot[
+            color=blue,
+            mark=*,
+            thick
+        ] coordinates {
+            (1, 0.272314) (2, 0.240835) (3, 0.227551)
+            (4, 0.220679) (5, 0.219430) (6, 0.220172)
+            (7, 0.219375) (8, 0.217672) (9, 0.216288)
+            (10, 0.223084)
+        };
+        \addlegendentry{Scheduler}
+
+        % Red line — no scheduler
+        \addplot[
+            color=red,
+            mark=square*,
+            thick
+        ] coordinates {
+            (1, 0.290697) (2, 0.282473) (3, 0.277710)
+            (4, 0.305577) (5, 0.318973) (6, 0.340268)
+            (7, 0.368216) (8, 0.380373) (9, 0.418027)
+            (10, 0.435645)
+        };
+        \addlegendentry{No Scheduler}
+
+        % Green line — scheduler (20 clients)
+        \addplot[
+            color=green!60!black,
+            mark=triangle*,
+            thick
+        ] coordinates {
+            (1, 0.610328) (2, 0.359294) (3, 0.291073)
+            (4, 0.274082) (5, 0.268236) (6, 0.254819)
+            (7, 0.248664) (8, 0.243487) (9, 0.238919)
+            (10, 0.235280)
+        };
+        \addlegendentry{Scheduler (20 Clients)}
+
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+
+    % Right column: explanation + notation
+    \begin{column}{0.5\textwidth}
+      \small
+
+      \fbox{%
+        \begin{tabular}{@{}ll@{}}
+          Scheduler: & Warmup and Decay \\
+          Learning Rate: & $1 \times 10^{-5} - 1 \times 10^{-3}$ \\
+          Clients: & 5--20 \\
+        \end{tabular}
+      }
+
+      \vspace{1em}
+
+      Linear Warmup and Decay Scheduler ensures stable convergence.\\
+      No scheduler leads to rising loss and divergence.\\
+      20 clients improves generalization stability.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Learning Rate Scheduler}
+  \begin{columns}
+
+    % Left column: square plot
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+            width=\linewidth,
+            height=\linewidth,  % Makes it square
+            xlabel={Round},
+            ylabel={Validation Loss},
+            xmin=1, xmax=10,
+            ymin=0.21, ymax=0.45,
+            xtick={1,2,...,10},
+            ytick={0.2,0.25,0.3,0.35,0.4,0.45},
+            legend style={
+              at={(0.7,1.05)},
+              anchor=south,
+              legend columns=-1,
+              draw=none,
+              fill=none,
+              font=\scriptsize,
+              /tikz/every even column/.append style={column sep=0.5em}
+            },
+            grid=both,
+            grid style={line width=.1pt, draw=gray!20},
+            major grid style={line width=.2pt,draw=gray!50},
+            title style={font=\small},
+            label style={font=\small},
+            tick label style={font=\scriptsize},
+        ]
+
+        % Blue line — scheduler (5–20 clients)
+        \addplot[
+            color=blue,
+            mark=*,
+            thick
+        ] coordinates {
+            (1, 0.272314) (2, 0.240835) (3, 0.227551)
+            (4, 0.220679) (5, 0.219430) (6, 0.220172)
+            (7, 0.219375) (8, 0.217672) (9, 0.216288)
+            (10, 0.223084)
+        };
+        \addlegendentry{Scheduler}
+
+        % Red line — no scheduler
+        \addplot[
+            color=red,
+            mark=square*,
+            thick
+        ] coordinates {
+            (1, 0.290697) (2, 0.282473) (3, 0.277710)
+            (4, 0.305577) (5, 0.318973) (6, 0.340268)
+            (7, 0.368216) (8, 0.380373) (9, 0.418027)
+            (10, 0.435645)
+        };
+        \addlegendentry{No Scheduler}
+
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+
+    % Right column: explanation + notation
+    \begin{column}{0.5\textwidth}
+      \small
+
+      \fbox{%
+        \begin{tabular}{@{}ll@{}}
+          Scheduler: & Warmup and Decay \\
+          Learning Rate: & $1 \times 10^{-5} - 1 \times 10^{-3}$ \\
+          Clients: & 5--20 \\
+        \end{tabular}
+      }
+
+      \vspace{1em}
+
+      Linear Warmup and Decay Scheduler ensures stable convergence.\\
+      No scheduler leads to rising loss and divergence.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+
+\begin{frame}{Learning Rate Scheduler}
+  \centering
+  \includegraphics[width=0.75\linewidth]{global_validation_loss_20250624_102430.png}
+\end{frame}
+
+
+
+
+\begin{comment}
+\begin{frame}[plain]
+  \centering
+
+  % Conference header
+  {\small \textsc{Recent Advances in Multimedia Enrichment, Security and Privacy}\\
+   \small \textsc{Poster: P4}\par}
+
+  \vfill
+
+  % QR code (qr-code.svg must be alongside the .tex file)
+  \includesvg[width=4cm]{isl.svg}
+
+  \vspace{0.6em}
+  {\footnotesize \href{https://alexberns.net}{alexberns.net}\par}
+
+  \vfill
+
+  % Closing line
+  {\small \textsc{Thank you for your attention!}\par}
+\end{frame}
+
+\end{comment}
+
+
+
+
+%------------------------------------------------
+\subsection{Timeline}
+%------------------------------------------------
+\begin{frame}{Timeline}
+
+\begin{center}
+\tiny
+\begin{ganttchart}[
+    x unit=0.6cm,
+    y unit title=0.4cm,
+    y unit chart=0.7cm,
+    vgrid,hgrid,
+    title label anchor/.style={below=-1.6ex},
+    title left shift=.05,
+    title right shift=-.05,
+    title height=1,
+    bar height=0.7,
+    bar label font=\tiny,
+    bar progress label font=\tiny,
+    progress label text=\tiny,
+    group right shift=0,
+    group top shift=.6,
+    group height=.3
+  ]{1}{18}
+    
+  % Labels
+  \gantttitle{\tiny{2025}}{9} 
+  \gantttitle{\tiny{2026}}{9}\\
+  \gantttitle{\tiny{October}}{3} 
+  \gantttitle{\tiny{November}}{3} 
+  \gantttitle{\tiny{December}}{3} 
+  \gantttitle{\tiny{January}}{3} 
+  \gantttitle{\tiny{February}}{3}
+  \gantttitle{\tiny{March}}{3}\\
+
+  % Bars with names for linking & star positioning
+  \ganttbar[progress=100,name=val]{APSIPA}{1}{3} \\
+  \ganttbar[progress=0,name=ext]{FlowerTuneLLM}{4}{18} \\
+
+  \ganttbar[progress=0,name=confPaper]{FL Collaboration}{4}{12} \\
+  \ganttbar[progress=0,name=toeic]{China}{6}{6} \\
+
+\ganttbar[progress=45, name=jlpt,
+    bar progress label font=\tiny,
+    bar/.append style={fill=white},
+    bar incomplete/.append style={fill=gray!50}]
+    {JLPT N3}{1}{7}\\
+  \ganttbar[progress=21,name=xiamen]{Lectures}{1}{15} \\
+  \ganttbar[progress=0,name=entrance]{Cambridge UK}{16}{18}
+
+  % Overlay stars with black outlines
+  %\node[star,star points=5,draw=black,fill=green!50!black,minimum size=5pt,inner sep=0pt]
+  %  at ([xshift=-1.0cm]confPaper.east) {};
+  \node[star,star points=5,draw=black,fill=blue!70,minimum size=5pt,inner sep=0pt]
+    at ([xshift=0.0cm]jlpt.east) {};
+  \node[star,star points=5,draw=black,fill=brown!80!black,minimum size=5pt,inner sep=0pt]
+    at ([xshift=-0.9cm]entrance.east) {};
+
+  % Relations (arrows)
+  \ganttlink{val}{ext}
+  % \ganttlink{ext}{confPaper}
+  % \ganttlink{toeic}{admit}
+
+\end{ganttchart}
+
+\vspace{1ex}
+\tiny
+\vspace{1ex}
+\tiny
+\tikz \node[star,star points=5,draw=black,fill=blue!70, minimum size=5pt,inner sep=0pt]{}; 7 Dec: Japanese Exam
+%\hspace{1.5em}
+%\tikz \node[star,star points=5,draw=black,fill=green!50!black ,minimum size=5pt,inner sep=0pt]{}; 16 Jan: Berlin Flower Hack
+\hspace{1.5em}
+\tikz \node[star,star points=5,draw=black,fill=brown!80!black,minimum size=5pt,inner sep=0pt]{}; 14 Mar: Flower Summit London
+
+\end{center}
+
+
+\end{frame}
+
+\begin{comment}
+%------------------------------------------------
+\subsection{Next Steps}
+%------------------------------------------------
+
+%------------------------------------------------
+%------------------------------------------------
+\begin{frame}{Entrance Examination Overview}
+\centering
+\begin{tikzpicture}[
+  block/.style={
+    rectangle, draw=black, fill=gray!10,
+    text width=0.45\textwidth, minimum height=5.0cm,
+    rounded corners, align=left, inner sep=1em, drop shadow
+  },
+  dateblock/.style={
+    rectangle, draw=black, fill=green!20,
+    text width=0.7\textwidth, rounded corners,
+    align=center, inner sep=0.8em, drop shadow
+  }
+]
+
+% Written Examination Block with top-aligned title
+\node[block, anchor=north] (written) at (-3.7, 0) {
+  \begin{minipage}[t][4.0cm][t]{\linewidth}
+  \textbf{Written}
+
+  \begin{itemize}\setlength\itemsep{0.4em}
+    \item Format: 2 out of 6 Topics
+    \item Topics:
+    \begin{itemize}
+      \item Electromagnetics 
+      \item Electrical circuits
+      \item Computer hardware 
+      \item Computer software
+      \item Physics \& Mathematics
+    \end{itemize}
+  \end{itemize}
+  \end{minipage}
+};
+
+% Oral Examination Block with top-aligned title
+\node[block, anchor=north] (oral) at (3.7, 0) {
+  \begin{minipage}[t][4.0cm][t]{\linewidth}
+  \textbf{Oral}
+
+  \begin{itemize}\setlength\itemsep{0.4em}
+    \item Presentation: 10 minutes
+    \item Content:
+    \begin{itemize}
+      \item Educational background
+      \item Graduation thesis 
+      \item Research proposal
+    \end{itemize}
+    \item Materials: 5 printed copies
+  \end{itemize}
+  \end{minipage}
+};
+
+% Centered Date Block
+\node[dateblock] at (0, -6.0) {
+  \textbf{Examination Time:} 26 August, 9:40–11:20 \\
+  \small (Meeting time: 9:00)
+};
+
+\end{tikzpicture}
+\end{frame}
+
+
+
+
+%------------------------------------------------
+%------------------------------------------------
+
+\begin{frame}{Code Execution Flow}
+\begin{figure}
+  \centering
+  \includesvg{fig_b.svg}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Code-base Restructuring}
+Modularize code into reusable scripts for efficient experimentation
+
+\vspace{0.2cm}
+\begin{center}
+  \begin{tikzpicture}[node distance=2cm and 2cm, auto]
+
+    % Left two vertically stacked boxes
+    \node[draw, fill=white, minimum width=3cm, minimum height=2.2cm] (box1a) {};
+    \node[draw, fill=white, minimum width=3cm, minimum height=2.2cm, below=0.5cm of box1a] (box1b) {};
+
+    % Inner boxes inside box1a and box1b
+    \node[draw, fill=gray!10, minimum width=2.5cm, minimum height=1.6cm] (innerbox1a) at (box1a) {};
+    \node[draw, fill=gray!10, minimum width=2.5cm, minimum height=1.6cm] (innerbox1b) at (box1b) {};
+
+    % Labels inside inner boxes
+    \node[font=\ttfamily\tiny, anchor=north, yshift=0.05cm] at (innerbox1a.north) {main.py};
+    \node[font=\ttfamily\tiny, anchor=north west, xshift=0.4cm, yshift=-0.2cm] at (innerbox1a.north west) {FL.simulation};
+
+    \node[font=\ttfamily\tiny, anchor=north, yshift=0.05cm] at (innerbox1b.north) {main\_random.py};
+    \node[font=\ttfamily\tiny, anchor=north west, xshift=0.4cm, yshift=-0.2cm] at (innerbox1b.north west) {FL.simulation};
+
+    % Labels above inner boxes
+    \node[font=\ttfamily\tiny, above=-0.1cm of innerbox1a] {run\_and\_collect.py};
+    \node[font=\ttfamily\tiny, above=-0.1cm of innerbox1b] {run\_and\_collect.py};
+
+    % Labels above outer boxes
+    \node[font=\ttfamily\tiny, above=-0.1cm of box1a] {for\_dataset};
+    \node[font=\ttfamily\tiny, above=-0.1cm of box1b] {for\_dataset\_random};
+
+    % Middle tall box
+    \node[draw, fill=white, minimum width=4.2cm, minimum height=5cm, right=4.3cm of $(box1a)!0.5!(box1b)$] (box2) {};
+
+    % Inner box inside box2
+    \node[draw, fill=gray!10, minimum width=3.7cm, minimum height=4.2cm] (innerbox2) at (box2) {};
+
+    % Label above inner box inside box2
+    \node[font=\ttfamily\tiny, above=-0.1cm of innerbox2] {main\_random\_five\_model.py};
+
+% Add five vertically stacked small boxes inside innerbox2 with manual Y-offset
+\newcommand{\startyshift}{0.19}  % <-- adjust this value to move the whole group up or down
+
+\foreach \i in {1,2,3,4,5} {
+  \node[draw, fill=white, minimum width=3.4cm, minimum height=0.65cm] 
+    at ($(innerbox2.north) + (0,\startyshift - 0.75*\i)$) {};
+}
+
+% Titles centered inside each small box
+\node[font=\ttfamily\tiny, align=center] at ($(innerbox2.north) + (0,\startyshift - 0.75*1)$) {Data Preparation};
+\node[font=\ttfamily\tiny, align=center] at ($(innerbox2.north) + (0,\startyshift - 0.75*2)$) {Feature Engineering};
+\node[font=\ttfamily\tiny, align=center] at ($(innerbox2.north) + (0,\startyshift - 0.75*3)$) {Dataset Balancing \& Splitting};
+\node[font=\ttfamily\tiny, align=center] at ($(innerbox2.north) + (0,\startyshift - 0.75*4)$) {Model Training \& Evaluation};
+\node[font=\ttfamily\tiny, align=center] at ($(innerbox2.north) + (0,\startyshift - 0.75*5)$) {Feature Importance Analysis};
+
+
+
+
+
+    % Label above box2
+    \node[font=\ttfamily\tiny, above=-0.1cm of box2] {five\_model\_random};
+
+    % Right box
+\node[draw, fill=white, minimum width=3cm, minimum height=1cm, right=1.5cm of box2] (box3) {};
+
+    % Text inside box3
+    \node[font=\ttfamily\tiny] at (box3) {Experimental Results};
+
+    % Arrow from upper left box to middle
+    \draw[->, thick] (box1a.east) -- (box2.west |- box1a.east);
+    \node[font=\ttfamily\tiny, above=-0.1cm of $(box1a.east)!0.5!(box2.west |- box1a.east)$] {stat\_weight.csv};
+
+    % Arrow from lower left box to middle
+    \draw[->, thick] (box1b.east) -- (box2.west |- box1b.east);
+    \node[font=\ttfamily\tiny, above=-0.1cm of $(box1b.east)!0.5!(box2.west |- box1b.east)$] {stat\_weight\_random.csv};
+
+    % Arrow from middle to right
+    \draw[->, thick] (box2) -- (box3);
+
+  \end{tikzpicture}
+\end{center}
+\end{frame}
+
+
+
+
+
+
+
+
+
+%-------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Alternative Datasets and Large Language Models}
+\vfill
+\small
+
+\begin{table}[H]
+\centering
+\caption{Comparison of binary text classification datasets}
+\vspace{-0.8em}
+\begin{tabular}{|
+    >{\columncolor{blue!10}}l
+    |>{\columncolor{gray!10}}l
+    |>{\columncolor{gray!10}}l
+    |>{\columncolor{gray!10}}l|}
+\hline
+Dataset     & Task Type                  & Size                 & Classes \\ \hline
+IMDB        & Sentiment Analysis         & 50,000 reviews       & 2 (pos/neg) \\ \hline
+SST-2       & Sentiment Analysis         & 67,000 phrases      & 2 (pos/neg) \\ \hline
+MR (Pang \& Lee) & Sentiment Analysis     & 10,600 sentences    & 2 (pos/neg) \\ \hline
+SUBJ        & Subjectivity Classification & 10,000 sentences    & 2 (subjective/objective) \\ \hline
+AG News     & Topic Classification       & 120,000 news articles & 4 topics \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+\vspace{0.5em}
+
+% Second Table: LLMs
+\begin{table}[H]
+\centering
+\caption{Comparison of further large language models}
+\begin{tabular}{|
+    >{\columncolor{blue!10}}l
+    |>{\columncolor{gray!10}}l
+    |>{\columncolor{gray!10}}l
+    |>{\columncolor{gray!10}}l|}
+\hline
+Model         & DistilBERT & MiniLM-L6 & ALBERT-base \\ \hline
+Layers        & 6          & 6         & 12          \\ \hline
+Hidden Size   & 768        & 384       & 128         \\ \hline
+Parameters    & 66 mil     & 66 mil    & 12 mil      \\ \hline
+\end{tabular}
+\end{table}
+
+\end{frame}
+
+\begin{frame}{Expansion of Attack Types}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+
+% Gray boxes side by side
+\begin{tikzpicture}[remember picture, overlay]
+  \node[fill=gray!20, rounded corners, draw=black, minimum width=5.5cm, minimum height=1.2cm, anchor=north west] 
+    at ([xshift=1.5cm,yshift=-1.7cm]current page.north west) 
+    {Increase the poisoning rate};
+
+  \node[fill=gray!20, rounded corners, draw=black, minimum width=5.5cm, minimum height=1.2cm, anchor=north west] 
+    at ([xshift=8.2cm,yshift=-1.7cm]current page.north west) 
+    {Use a different kind of attack};
+\end{tikzpicture}
+
+\vspace{2.5em}
+
+\begin{table}[]
+\centering
+\caption{Overview of attack types used to test robustness in Federated Learning.}
+\begin{tabularx}{\textwidth}{|
+    >{\raggedright\arraybackslash}X
+    |>{\raggedright\arraybackslash}X
+    |>{\raggedright\arraybackslash}X|}
+  \hline
+  \rowcolor{blue!10}
+  Data Poisoning & Model Poisoning & Adversarial Attacks \\
+  \hline
+  \rowcolor{gray!10}
+  \begin{itemize}[leftmargin=*]
+    \item Label flipping
+    \item Feature manipulation
+    \item Targeted poisoning
+    \item Gradient poisoning
+  \end{itemize}
+  &
+  \begin{itemize}[leftmargin=*]
+    \item Backdoor (Trojan) attacks
+    \item Weight poisoning
+    \item Model replacement
+  \end{itemize}
+  &
+  \begin{itemize}[leftmargin=*]
+    \item Evasion attacks
+    \item Membership inference
+    \item Noise injection
+    \item Model inversion
+  \end{itemize}
+  \\
+  \hline
+\end{tabularx}
+\end{table}
+
+\end{frame}
+
+\begin{frame}{Questions to Presentation | 13 May 2025}
+  % small vertical gap between blocks
+  \setlength{\parskip}{0.5em}
+
+  \begin{block}{1. How many weights are analyzed per layer?}
+    For each specific layer and each client, an array of size
+    \(\,(768 \times 768)=589\,824\) entries to compute the statistical variables.
+  \end{block}
+
+  \begin{block}{2. How many clients are poisoned during poisoning?}
+    Exactly 1 client is poisoned in both the training and testing phases.
+  \end{block}
+
+  \begin{block}{3. How is the data distributed among clients?}
+      The overall dataset is split equally among all clients. \\
+      Each client performs its own Train/Test split locally.
+  \end{block}
+\end{frame}
+
+\begin{frame}{SHAP (SHapley Additive exPlanations)}
+\usetikzlibrary{positioning, shapes, fit}
+
+\begin{tikzpicture}[remember picture, overlay]
+
+  % Top explanation box
+  \node[
+    draw=black,
+    fill=gray!15,
+    minimum width=0.85\paperwidth,
+    minimum height=1.5cm,
+    anchor=north,
+    align=left
+  ] (topbox) at ([yshift=-1.3cm]current page.north) {
+    SHAP originates from game theory: \\
+    The Shapley value $\phi_i$ for feature $i$ is calculated by averaging its \\
+    marginal contribution over all feature subsets $S \subseteq N \setminus \{i\}$:
+  };
+
+  % Red formula box
+  \node[
+    draw=black,
+    fill=red!10,
+    minimum width=0.85\paperwidth,
+    minimum height=1.8cm,
+    below=0.4cm of topbox,
+    align=left
+  ] (formulabox) {
+    \[
+    \displaystyle
+    \phi_i = \sum_{S \subseteq N \setminus \{i\}} 
+    \frac{|S|!\,(|N| - |S| - 1)!}{|N|!} 
+    \left[ f(S \cup \{i\}) - f(S) \right]
+    \]
+  };
+
+% Left gray box – SHAP steps
+\node[
+  draw=black,
+  fill=gray!10,
+  minimum width=0.35\paperwidth,
+  minimum height=3cm,
+  below=0.1cm of formulabox,
+  anchor=north west,
+  align=left
+] (leftbox) at ($(formulabox.south west) + (0cm, -0.3cm)$) {
+  Steps in SHAP\\[0.5em]
+  1. Try all feature combinations \\
+  2. Measure marginal contributions \\
+  3. Average fairly across permutations
+};
+
+% Right gray box – Symbol definitions (aligned with right edge of formula box)
+\node[
+  draw=black,
+  fill=gray!5,
+  minimum width=0.35\paperwidth,
+  minimum height=3cm,
+  anchor=north east,
+  align=left
+] (rightbox) at ($(formulabox.south east) + (0cm, -0.4cm)$) {
+  $\phi_i$: Shapley value for feature $i$ \\
+  $N$: Set of all features \\
+  $S$: Subset excluding $i$ \\
+  $f(S)$: Model output for features in $S$ \\
+  $f(S \cup \{i\})$: Output after adding $i$ \\
+  Fraction: Weight based on permutations
+};
+
+
+\end{tikzpicture}
+\end{frame}
+
+
+\begin{frame}{PEFT (Parameter-Efficient Fine-Tuning)}
+\usetikzlibrary{positioning, shapes, fit}
+
+\begin{tikzpicture}[remember picture, overlay]
+
+  % Top explanation box
+  \node[
+    draw=black,
+    fill=gray!15,
+    minimum width=0.85\paperwidth,
+    minimum height=1.5cm,
+    anchor=north,
+    align=left
+  ] (topbox) at ([yshift=-1.3cm]current page.north) {
+    Instead of updating all pre-trained weights \(\theta\), PEFT freezes \(\theta\) and \\ 
+    introduces a small trainable correction \(\phi\) to adapt to new tasks efficiently.
+  };
+
+  % Formula box
+  \node[
+    draw=black,
+    fill=red!10,
+    minimum width=0.85\paperwidth,
+    minimum height=1.8cm,
+    below=0.4cm of topbox,
+    align=center
+  ] (formulabox) {
+    \[
+      \displaystyle
+      \phi^* \;=\;\arg\min_{\phi}\;\sum_{(x,y)\in\mathcal D}
+        \ell\Bigl(f(x;\theta)\;+\;\Delta_{\phi}(x),\,y\Bigr)
+    \]
+  };
+
+  % Steps box (left)
+  \node[
+    draw=black,
+    fill=gray!10,
+    minimum width=0.35\paperwidth,
+    minimum height=3cm,
+    below=0.1cm of formulabox,
+    anchor=north west,
+    align=left
+  ] (leftbox) at ($(formulabox.south west)+(0cm,-0.3cm)$) {
+    How PEFT works:\\[0.5em]
+    1. Freeze original parameters \(\theta\)\\
+    2. Add a small module \(\phi\) (\(\Delta_\phi\))\\
+    3. Train only \(\phi\) on new data
+  };
+
+  % Symbol definitions (right)
+  \node[
+    draw=black,
+    fill=gray!5,
+    minimum width=0.35\paperwidth,
+    minimum height=3cm,
+    anchor=north east,
+    align=left
+  ] (rightbox) at ($(formulabox.south east)+(0cm,-0.4cm)$) {
+    \(\theta\): Pre-trained model weights\\
+    \(\phi\): Small trainable params\\
+    \(\Delta_{\phi}(x)\): Correction function\\
+    \(f(x;\theta)\): Frozen model output\\
+    \(\ell(\cdot,y)\): Task loss
+  };
+
+\end{tikzpicture}
+\end{frame}
+
+
+
+\begin{frame}[fragile] % Need to use the fragile option when verbatim is used in the slide
+    \frametitle{Citations}
+    Proposal of an anomaly detection method for FedLLM that leverages multiple statistical
+    features in combination with Machine Learning.\cite{akai2025fedllm}
+\end{frame}
+
+%------------------------------------------------
+
+%------------------------------------------------
+%------------------------------------------------
+
+\begin{frame}{References}
+    \footnotesize
+    \bibliography{reference.bib}
+    \bibliographystyle{apalike}
+\end{frame}
+
+%------------------------------------------------
+\end{comment}
+\end{document}

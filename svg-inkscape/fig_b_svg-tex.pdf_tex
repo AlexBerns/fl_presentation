@@ -1,0 +1,85 @@
+%% Creator: Inkscape 1.4.2 (ebf0e940d0, 2025-05-08), www.inkscape.org
+%% PDF/EPS/PS + LaTeX output extension by Johan Engelen, 2010
+%% Accompanies image file 'fig_b_svg-tex.pdf' (pdf, eps, ps)
+%%
+%% To include the image in your LaTeX document, write
+%%   \input{<filename>.pdf_tex}
+%%  instead of
+%%   \includegraphics{<filename>.pdf}
+%% To scale the image, write
+%%   \def\svgwidth{<desired width>}
+%%   \input{<filename>.pdf_tex}
+%%  instead of
+%%   \includegraphics[width=<desired width>]{<filename>.pdf}
+%%
+%% Images with a different path to the parent latex file can
+%% be accessed with the `import' package (which may need to be
+%% installed) using
+%%   \usepackage{import}
+%% in the preamble, and then including the image with
+%%   \import{<path to file>}{<filename>.pdf_tex}
+%% Alternatively, one can specify
+%%   \graphicspath{{<path to file>/}}
+%% 
+%% For more information, please see info/svg-inkscape on CTAN:
+%%   http://tug.ctan.org/tex-archive/info/svg-inkscape
+%%
+\begingroup%
+  \makeatletter%
+  \providecommand\color[2][]{%
+    \errmessage{(Inkscape) Color is used for the text in Inkscape, but the package 'color.sty' is not loaded}%
+    \renewcommand\color[2][]{}%
+  }%
+  \providecommand\transparent[1]{%
+    \errmessage{(Inkscape) Transparency is used (non-zero) for the text in Inkscape, but the package 'transparent.sty' is not loaded}%
+    \renewcommand\transparent[1]{}%
+  }%
+  \providecommand\rotatebox[2]{#2}%
+  \newcommand*\fsize{\dimexpr\f@size pt\relax}%
+  \newcommand*\lineheight[1]{\fontsize{\fsize}{#1\fsize}\selectfont}%
+  \ifx\svgwidth\undefined%
+    \setlength{\unitlength}{422.25bp}%
+    \ifx\svgscale\undefined%
+      \relax%
+    \else%
+      \setlength{\unitlength}{\unitlength * \real{\svgscale}}%
+    \fi%
+  \else%
+    \setlength{\unitlength}{\svgwidth}%
+  \fi%
+  \global\let\svgwidth\undefined%
+  \global\let\svgscale\undefined%
+  \makeatother%
+  \begin{picture}(1,0.36145648)%
+    \lineheight{1}%
+    \setlength\tabcolsep{0pt}%
+    \put(0,0){\includegraphics[width=\unitlength,page=1]{fig_b_svg-tex.pdf}}%
+    \put(0.64564831,0.31261101){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\h 1. Data collection\end{tabular}}}}%
+    \put(0.64564831,0.28774423){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}- run both random and\end{tabular}}}}%
+    \put(0.64564831,0.26287744){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}non random dataset generators\end{tabular}}}}%
+    \put(0.64564831,0.23801066){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}- run\_and\_collect.py calls\end{tabular}}}}%
+    \put(0.64564831,0.21314387){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}main.py and main\_random.py\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=2]{fig_b_svg-tex.pdf}}%
+    \put(0.13410302,0.34458259){\makebox(0,0)[t]{\lineheight{1.25}\smash{\begin{tabular}[t]{c}\f • for\_random\_dataset\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=3]{fig_b_svg-tex.pdf}}%
+    \put(0.38721137,0.34458259){\makebox(0,0)[t]{\lineheight{1.25}\smash{\begin{tabular}[t]{c}\f • for\_dataset\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=4]{fig_b_svg-tex.pdf}}%
+    \put(0.13410302,0.11367673){\makebox(0,0)[t]{\lineheight{1.25}\smash{\begin{tabular}[t]{c}\f • five\_model\_random\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=5]{fig_b_svg-tex.pdf}}%
+    \put(0.01332149,0.29484902){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\f 1.1 run\_and\_collect.py\end{tabular}}}}%
+    \put(0.01332149,0.26998224){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\f 1.2 main\_random.py\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=6]{fig_b_svg-tex.pdf}}%
+    \put(0.29751332,0.29484902){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\f 1.1 run\_and\_collect.py\end{tabular}}}}%
+    \put(0.29751332,0.26998224){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\f 1.2 main.py\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=7]{fig_b_svg-tex.pdf}}%
+    \put(0.02220249,0.06749556){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\f 2.1 data output\end{tabular}}}}%
+    \put(0.02220249,0.04262877){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\f 2.2 combine.py\end{tabular}}}}%
+    \put(0.02220249,0.01776199){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\f 2.3 main\_random\_five\_model.py\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=8]{fig_b_svg-tex.pdf}}%
+    \put(0.64564831,0.10657194){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}\h 2. Multi model analysis\end{tabular}}}}%
+    \put(0.64564831,0.08170515){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}- outputted data is combined\end{tabular}}}}%
+    \put(0.64564831,0.05683837){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}- the dataset is then ready to\end{tabular}}}}%
+    \put(0.64564831,0.03197158){\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}be compared against 5 models\end{tabular}}}}%
+    \put(0,0){\includegraphics[width=\unitlength,page=9]{fig_b_svg-tex.pdf}}%
+  \end{picture}%
+\endgroup%

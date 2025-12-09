@@ -1,0 +1,3 @@
+\frametitle{Citations}
+    Proposal of an anomaly detection method for FedLLM that leverages multiple statistical
+    features in combination with Machine Learning.\cite{akai2025fedllm}
